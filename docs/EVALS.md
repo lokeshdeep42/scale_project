@@ -1,0 +1,45 @@
+# Evals
+
+`python evals/run_evals.py --pack <unzipped pack> --tag <name>` runs all claims of the pack **through the production pipeline**
+(OCR -> extraction -> core policy -> fraud -> rules), in pack order, sequentially, against one fresh database - so cross-claim
+duplicate detection behaves exactly as it will live. Output: `evals/out/<tag>/report.{json,md}`; committed snapshots in
+`evals/results/`.
+
+Core policy data comes from `evals/fixtures/policies.json`, a snapshot of the SOAP sandbox's `GetPolicy` for the 58 policies in the
+pack (refresh: `scripts/snapshot_policies.py`; or `--live-core`). No LLM is used, so a run is deterministic. OCR results are cached on
+disk keyed by file hash; the report substitutes the OCR time recorded on the first (cold) run so latency/cost describe a cold run.
+
+## Metrics
+
+| Metric | Definition |
+|---|---|
+| Field-level F1 | patient_name, admission_date, discharge_date, diagnosis, total_billed vs gold; a wrong value counts as FP and FN, a missing one as FN. total_billed within INR 0.5; text compared ignoring case/spacing/punctuation. |
+| Payable error | absolute INR difference to gold: MAE, median, share within INR 1, within 1% |
+| Decision accuracy | exact match of approve / partial / reject / query; confusion matrix reported |
+| Fraud flags | precision/recall on the gold claims whose gold reason names a planted problem (total mismatch, date before admission); counts of each flag over all 60 claims are listed for inspection |
+| INR per claim | worker-seconds (OCR + other steps) x `COMPUTE_INR_PER_CPU_S` (INR 0.0012/s, ~INR 4.3 per vCPU-hour) + LLM tokens x price (zero here) |
+| Latency per step | mean / p50 / p90 ms for ingest_ocr, classify_extract, core_policy, fraud_checks, adjudicate, finalize; plus end to end |
+
+## Baseline result (60 claims, 20 scored against gold)
+
+| | |
+|---|---|
+| Field F1 (micro-average) | **1.00** (every field 1.00) |
+| Decision accuracy | **1.00** (6 approve, 12 partial, 2 query) |
+| Payable amount | **exact on 20/20** (MAE INR 0) |
+| Fraud flags on gold claims | precision 1.00, recall 1.00 |
+| Flags over all 60 claims | total_mismatch 2 (CLM008, CLM041), impossible_dates 1 (CLM016), name_age_mismatch 2 (CLM023, CLM049), duplicate_bill 2 (CLM032 of CLM004, CLM056 of CLM021) |
+| Cost | ~INR 0.02 per claim |
+| Latency | ~17 s per claim end to end, ~99% of it local OCR (about 3.5 s per page) |
+
+Honest caveats:
+
+- The 20 gold claims were used while developing the extraction and the rules, so these numbers are *fit* to them. Two things were
+  deliberately learned from the gold (and documented): amounts round per reduced line to whole rupees, and a discharge date
+  that is impossible on the documents is reported as the date implied by the billed room-days (flagged, with the documents' own
+  value kept). The 40 unscored claims are the check that nothing was tuned to a single case: they produce only the planted
+  anomalies listed above, plus waiting-period rejections that read correctly against the wording.
+- Gold has no waiting-period reject case and no Family-plan cataract case; those paths are covered by unit tests, not by gold.
+- `approve` vs `partial` when only non-payables are removed is a threshold (`APPROVE_TOLERANCE`, 5%) inferred from two gold points
+  (1.5% -> approve, 9.1% -> partial). It is the one parameter we would ask Starr to confirm.
+- Handwritten prescriptions are read less reliably; they only feed name checks, with a looser threshold, and never amounts.

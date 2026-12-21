@@ -1,0 +1,1001 @@
+{
+ "tag": "baseline",
+ "claims_run": 60,
+ "claims_ready": 60,
+ "gold_scored": 20,
+ "field_f1": {
+  "patient_name": 1.0,
+  "admission_date": 1.0,
+  "discharge_date": 1.0,
+  "diagnosis": 1.0,
+  "total_billed": 1.0,
+  "micro_avg": 1.0
+ },
+ "payable_amount": {
+  "mae_inr": 0,
+  "median_abs_err_inr": 0.0,
+  "within_1_inr": 1.0,
+  "within_1_pct": 1.0
+ },
+ "decision_accuracy": 1.0,
+ "decision_confusion": {
+  "approve->approve": 6,
+  "partial->partial": 12,
+  "query->query": 2
+ },
+ "fraud_flags_gold": {
+  "precision": 1.0,
+  "recall": 1.0,
+  "mismatches": []
+ },
+ "fraud_flags_all_claims": {
+  "total_mismatch": 2,
+  "impossible_dates": 1,
+  "name_age_mismatch": 2,
+  "duplicate_bill": 2
+ },
+ "cost_inr_per_claim": {
+  "mean": 0.0205,
+  "max": 0.031
+ },
+ "latency_ms_per_step": {
+  "ingest_ocr": {
+   "mean": 17103.0,
+   "p50": 16487.3,
+   "p90": 21678.4,
+   "n": 60
+  },
+  "classify_extract": {
+   "mean": 3.1,
+   "p50": 2.8,
+   "p90": 4.2,
+   "n": 60
+  },
+  "core_policy": {
+   "mean": 0.1,
+   "p50": 0.1,
+   "p90": 0.1,
+   "n": 60
+  },
+  "fraud_checks": {
+   "mean": 0.1,
+   "p50": 0.1,
+   "p90": 0.1,
+   "n": 60
+  },
+  "adjudicate": {
+   "mean": 0.4,
+   "p50": 0.3,
+   "p90": 0.3,
+   "n": 60
+  },
+  "finalize": {
+   "mean": 0.8,
+   "p50": 0.7,
+   "p90": 0.8,
+   "n": 60
+  }
+ },
+ "end_to_end_s": {
+  "mean": 17.12,
+  "p50": 16.5,
+  "p90": 21.69
+ },
+ "total_wall_s": 1.2,
+ "per_claim": [
+  {
+   "claim_id": "CLM001",
+   "decision": "approve",
+   "payable": 51300,
+   "flags": [],
+   "fields": {
+    "patient_name": "Geeta Menon",
+    "admission_date": "2026-11-21",
+    "discharge_date": "2026-11-27",
+    "diagnosis": "Dengue fever",
+    "total_billed": 51950.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 51300
+   }
+  },
+  {
+   "claim_id": "CLM002",
+   "decision": "partial",
+   "payable": 29900,
+   "flags": [],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2026-10-02",
+    "discharge_date": "2026-10-04",
+    "diagnosis": "Pneumonia",
+    "total_billed": 32900.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 29900
+   }
+  },
+  {
+   "claim_id": "CLM003",
+   "decision": "partial",
+   "payable": 83767,
+   "flags": [],
+   "fields": {
+    "patient_name": "Venkat Pillai",
+    "admission_date": "2026-11-21",
+    "discharge_date": "2026-11-27",
+    "diagnosis": "Dengue fever",
+    "total_billed": 139300.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 83767
+   }
+  },
+  {
+   "claim_id": "CLM004",
+   "decision": "approve",
+   "payable": 35700,
+   "flags": [],
+   "fields": {
+    "patient_name": "Lalitha Bhatt",
+    "admission_date": "2026-10-04",
+    "discharge_date": "2026-10-07",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 35950.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 35700
+   }
+  },
+  {
+   "claim_id": "CLM005",
+   "decision": "partial",
+   "payable": 33733,
+   "flags": [],
+   "fields": {
+    "patient_name": "Mohan Joshi",
+    "admission_date": "2026-10-04",
+    "discharge_date": "2026-10-07",
+    "diagnosis": "Pneumonia",
+    "total_billed": 53200.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 33733
+   }
+  },
+  {
+   "claim_id": "CLM006",
+   "decision": "approve",
+   "payable": 84400,
+   "flags": [],
+   "fields": {
+    "patient_name": "Anita Iyer",
+    "admission_date": "2026-11-05",
+    "discharge_date": "2026-11-07",
+    "diagnosis": "Acute appendicitis",
+    "total_billed": 85600.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 84400
+   }
+  },
+  {
+   "claim_id": "CLM007",
+   "decision": "approve",
+   "payable": 83900,
+   "flags": [],
+   "fields": {
+    "patient_name": "Naveen Iyer",
+    "admission_date": "2026-10-14",
+    "discharge_date": "2026-10-20",
+    "diagnosis": "Pneumonia",
+    "total_billed": 84900.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 83900
+   }
+  },
+  {
+   "claim_id": "CLM008",
+   "decision": "query",
+   "payable": 43743,
+   "flags": [
+    "total_mismatch"
+   ],
+   "fields": {
+    "patient_name": "Arvind Rao",
+    "admission_date": "2026-11-17",
+    "discharge_date": "2026-11-22",
+    "diagnosis": "Dengue fever",
+    "total_billed": 57250.0
+   },
+   "gold": {
+    "decision": "query",
+    "payable_amount": 43743
+   }
+  },
+  {
+   "claim_id": "CLM009",
+   "decision": "partial",
+   "payable": 100080,
+   "flags": [],
+   "fields": {
+    "patient_name": "Arvind Chauhan",
+    "admission_date": "2026-10-22",
+    "discharge_date": "2026-10-28",
+    "diagnosis": "Fracture of radius",
+    "total_billed": 125700.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 100080
+   }
+  },
+  {
+   "claim_id": "CLM010",
+   "decision": "partial",
+   "payable": 44145,
+   "flags": [],
+   "fields": {
+    "patient_name": "Anita Das",
+    "admission_date": "2026-10-14",
+    "discharge_date": "2026-10-18",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 68100.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 44145
+   }
+  },
+  {
+   "claim_id": "CLM011",
+   "decision": "approve",
+   "payable": 114500,
+   "flags": [],
+   "fields": {
+    "patient_name": "Shobha Kulkarni",
+    "admission_date": "2026-10-25",
+    "discharge_date": "2026-10-28",
+    "diagnosis": "Acute appendicitis",
+    "total_billed": 114750.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 114500
+   }
+  },
+  {
+   "claim_id": "CLM012",
+   "decision": "partial",
+   "payable": 40000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Prakash Bhatt",
+    "admission_date": "2026-10-08",
+    "discharge_date": "2026-10-09",
+    "diagnosis": "Cataract",
+    "total_billed": 107800.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 40000
+   }
+  },
+  {
+   "claim_id": "CLM013",
+   "decision": "partial",
+   "payable": 24000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Naveen Joshi",
+    "admission_date": "2026-11-15",
+    "discharge_date": "2026-11-16",
+    "diagnosis": "Cataract",
+    "total_billed": 84500.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 24000
+   }
+  },
+  {
+   "claim_id": "CLM014",
+   "decision": "partial",
+   "payable": 56080,
+   "flags": [],
+   "fields": {
+    "patient_name": "Geeta Saxena",
+    "admission_date": "2026-11-21",
+    "discharge_date": "2026-11-27",
+    "diagnosis": "Pneumonia",
+    "total_billed": 70500.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 56080
+   }
+  },
+  {
+   "claim_id": "CLM015",
+   "decision": "partial",
+   "payable": 59845,
+   "flags": [],
+   "fields": {
+    "patient_name": "Kavita Saxena",
+    "admission_date": "2026-11-24",
+    "discharge_date": "2026-11-28",
+    "diagnosis": "Dengue fever",
+    "total_billed": 97000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 59845
+   }
+  },
+  {
+   "claim_id": "CLM016",
+   "decision": "query",
+   "payable": 40000,
+   "flags": [
+    "impossible_dates"
+   ],
+   "fields": {
+    "patient_name": "Anita Bhatt",
+    "admission_date": "2026-10-16",
+    "discharge_date": "2026-10-17",
+    "diagnosis": "Cataract",
+    "total_billed": 139250.0
+   },
+   "gold": {
+    "decision": "query",
+    "payable_amount": 40000
+   }
+  },
+  {
+   "claim_id": "CLM017",
+   "decision": "approve",
+   "payable": 131400,
+   "flags": [],
+   "fields": {
+    "patient_name": "Prakash Saxena",
+    "admission_date": "2026-10-31",
+    "discharge_date": "2026-11-03",
+    "diagnosis": "Fracture of radius",
+    "total_billed": 133450.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 131400
+   }
+  },
+  {
+   "claim_id": "CLM018",
+   "decision": "partial",
+   "payable": 24000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Lalitha Joshi",
+    "admission_date": "2026-11-19",
+    "discharge_date": "2026-11-20",
+    "diagnosis": "Cataract",
+    "total_billed": 110300.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 24000
+   }
+  },
+  {
+   "claim_id": "CLM019",
+   "decision": "partial",
+   "payable": 33522,
+   "flags": [],
+   "fields": {
+    "patient_name": "Anita Joshi",
+    "admission_date": "2026-11-15",
+    "discharge_date": "2026-11-17",
+    "diagnosis": "Pneumonia",
+    "total_billed": 45150.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 33522
+   }
+  },
+  {
+   "claim_id": "CLM020",
+   "decision": "partial",
+   "payable": 35000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Naveen Das",
+    "admission_date": "2026-11-02",
+    "discharge_date": "2026-11-03",
+    "diagnosis": "Cataract",
+    "total_billed": 97000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 35000
+   }
+  },
+  {
+   "claim_id": "CLM021",
+   "decision": "partial",
+   "payable": 99478,
+   "flags": [],
+   "fields": {
+    "patient_name": "Naveen Menon",
+    "admission_date": "2026-11-07",
+    "discharge_date": "2026-11-11",
+    "diagnosis": "Fracture of radius",
+    "total_billed": 143800.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM022",
+   "decision": "approve",
+   "payable": 96800,
+   "flags": [],
+   "fields": {
+    "patient_name": "Ramesh Iyer",
+    "admission_date": "2026-11-05",
+    "discharge_date": "2026-11-11",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 97400.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM023",
+   "decision": "query",
+   "payable": 36200,
+   "flags": [
+    "name_age_mismatch"
+   ],
+   "fields": {
+    "patient_name": "Rekha Bhatt",
+    "admission_date": "2026-10-05",
+    "discharge_date": "2026-10-09",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 38000.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM024",
+   "decision": "approve",
+   "payable": 109500,
+   "flags": [],
+   "fields": {
+    "patient_name": "Mohan Pillai",
+    "admission_date": "2026-10-06",
+    "discharge_date": "2026-10-10",
+    "diagnosis": "Acute appendicitis",
+    "total_billed": 110700.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM025",
+   "decision": "partial",
+   "payable": 43920,
+   "flags": [],
+   "fields": {
+    "patient_name": "Arvind Naidu",
+    "admission_date": "2026-11-17",
+    "discharge_date": "2026-11-23",
+    "diagnosis": "Dengue fever",
+    "total_billed": 56750.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM026",
+   "decision": "approve",
+   "payable": 97700,
+   "flags": [],
+   "fields": {
+    "patient_name": "Naveen Menon",
+    "admission_date": "2026-10-11",
+    "discharge_date": "2026-10-14",
+    "diagnosis": "Kidney stones",
+    "total_billed": 98900.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM027",
+   "decision": "partial",
+   "payable": 40000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Lalitha Saxena",
+    "admission_date": "2026-10-11",
+    "discharge_date": "2026-10-12",
+    "diagnosis": "Cataract",
+    "total_billed": 110000.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM028",
+   "decision": "partial",
+   "payable": 35000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Arvind Menon",
+    "admission_date": "2026-10-30",
+    "discharge_date": "2026-10-31",
+    "diagnosis": "Cataract",
+    "total_billed": 103700.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM029",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Geeta Das",
+    "admission_date": "2026-10-23",
+    "discharge_date": "2026-10-26",
+    "diagnosis": "Kidney stones",
+    "total_billed": 107000.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM030",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Rekha Pillai",
+    "admission_date": "2026-11-23",
+    "discharge_date": "2026-11-24",
+    "diagnosis": "Cataract",
+    "total_billed": 103000.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM031",
+   "decision": "partial",
+   "payable": 85600,
+   "flags": [],
+   "fields": {
+    "patient_name": "Mohan Das",
+    "admission_date": "2026-10-15",
+    "discharge_date": "2026-10-20",
+    "diagnosis": "Kidney stones",
+    "total_billed": 107400.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM032",
+   "decision": "query",
+   "payable": 35700,
+   "flags": [
+    "duplicate_bill"
+   ],
+   "fields": {
+    "patient_name": "Lalitha Bhatt",
+    "admission_date": "2026-10-04",
+    "discharge_date": "2026-10-07",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 35950.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM033",
+   "decision": "approve",
+   "payable": 125200,
+   "flags": [],
+   "fields": {
+    "patient_name": "Rekha Naidu",
+    "admission_date": "2026-11-08",
+    "discharge_date": "2026-11-13",
+    "diagnosis": "Inguinal hernia",
+    "total_billed": 126800.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM034",
+   "decision": "partial",
+   "payable": 43743,
+   "flags": [],
+   "fields": {
+    "patient_name": "Geeta Chauhan",
+    "admission_date": "2026-10-06",
+    "discharge_date": "2026-10-11",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 52850.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM035",
+   "decision": "partial",
+   "payable": 87738,
+   "flags": [],
+   "fields": {
+    "patient_name": "Venkat Iyer",
+    "admission_date": "2026-11-10",
+    "discharge_date": "2026-11-16",
+    "diagnosis": "Inguinal hernia",
+    "total_billed": 143350.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM036",
+   "decision": "approve",
+   "payable": 94900,
+   "flags": [],
+   "fields": {
+    "patient_name": "Prakash Bhatt",
+    "admission_date": "2026-10-06",
+    "discharge_date": "2026-10-08",
+    "diagnosis": "Kidney stones",
+    "total_billed": 95750.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM037",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Naveen Menon",
+    "admission_date": "2026-11-10",
+    "discharge_date": "2026-11-15",
+    "diagnosis": "Inguinal hernia",
+    "total_billed": 76550.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM038",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Mohan Agarwal",
+    "admission_date": "2026-10-15",
+    "discharge_date": "2026-10-16",
+    "diagnosis": "Cataract",
+    "total_billed": 117900.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM039",
+   "decision": "approve",
+   "payable": 123000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Lalitha Chauhan",
+    "admission_date": "2026-11-25",
+    "discharge_date": "2026-11-30",
+    "diagnosis": "Fracture of radius",
+    "total_billed": 124600.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM040",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Prakash Pillai",
+    "admission_date": "2026-11-25",
+    "discharge_date": "2026-11-26",
+    "diagnosis": "Cataract",
+    "total_billed": 114200.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM041",
+   "decision": "query",
+   "payable": 0,
+   "flags": [
+    "total_mismatch"
+   ],
+   "fields": {
+    "patient_name": "Rekha Menon",
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-04",
+    "diagnosis": "Kidney stones",
+    "total_billed": 81700.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM042",
+   "decision": "approve",
+   "payable": 108200,
+   "flags": [],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2026-11-16",
+    "discharge_date": "2026-11-21",
+    "diagnosis": "Inguinal hernia",
+    "total_billed": 108450.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM043",
+   "decision": "partial",
+   "payable": 24000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Rekha Kulkarni",
+    "admission_date": "2026-11-23",
+    "discharge_date": "2026-11-24",
+    "diagnosis": "Cataract",
+    "total_billed": 96400.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM044",
+   "decision": "partial",
+   "payable": 68115,
+   "flags": [],
+   "fields": {
+    "patient_name": "Venkat Pillai",
+    "admission_date": "2026-10-18",
+    "discharge_date": "2026-10-22",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 88400.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM045",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Venkat Iyer",
+    "admission_date": "2026-11-03",
+    "discharge_date": "2026-11-07",
+    "diagnosis": "Kidney stones",
+    "total_billed": 123300.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM046",
+   "decision": "partial",
+   "payable": 24000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Arvind Saxena",
+    "admission_date": "2026-10-03",
+    "discharge_date": "2026-10-04",
+    "diagnosis": "Cataract",
+    "total_billed": 106700.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM047",
+   "decision": "approve",
+   "payable": 72800,
+   "flags": [],
+   "fields": {
+    "patient_name": "Prakash Agarwal",
+    "admission_date": "2026-11-07",
+    "discharge_date": "2026-11-11",
+    "diagnosis": "Pneumonia",
+    "total_billed": 74050.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM048",
+   "decision": "approve",
+   "payable": 45300,
+   "flags": [],
+   "fields": {
+    "patient_name": "Lalitha Agarwal",
+    "admission_date": "2026-10-03",
+    "discharge_date": "2026-10-07",
+    "diagnosis": "Pneumonia",
+    "total_billed": 46350.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM049",
+   "decision": "query",
+   "payable": 0,
+   "flags": [
+    "name_age_mismatch"
+   ],
+   "fields": {
+    "patient_name": "Ramesh Pillai",
+    "admission_date": "2026-11-18",
+    "discharge_date": "2026-11-19",
+    "diagnosis": "Cataract",
+    "total_billed": 109100.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM050",
+   "decision": "partial",
+   "payable": 36400,
+   "flags": [],
+   "fields": {
+    "patient_name": "Arvind Kulkarni",
+    "admission_date": "2026-11-02",
+    "discharge_date": "2026-11-07",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 46600.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM051",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Venkat Das",
+    "admission_date": "2026-11-13",
+    "discharge_date": "2026-11-14",
+    "diagnosis": "Cataract",
+    "total_billed": 103600.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM052",
+   "decision": "partial",
+   "payable": 52843,
+   "flags": [],
+   "fields": {
+    "patient_name": "Prakash Menon",
+    "admission_date": "2026-11-16",
+    "discharge_date": "2026-11-21",
+    "diagnosis": "Pneumonia",
+    "total_billed": 66700.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM053",
+   "decision": "partial",
+   "payable": 77940,
+   "flags": [],
+   "fields": {
+    "patient_name": "Sunita Pillai",
+    "admission_date": "2026-10-04",
+    "discharge_date": "2026-10-06",
+    "diagnosis": "Kidney stones",
+    "total_billed": 87450.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM054",
+   "decision": "approve",
+   "payable": 70100,
+   "flags": [],
+   "fields": {
+    "patient_name": "Anita Menon",
+    "admission_date": "2026-11-07",
+    "discharge_date": "2026-11-11",
+    "diagnosis": "Pneumonia",
+    "total_billed": 72900.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM055",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Venkat Menon",
+    "admission_date": "2026-10-04",
+    "discharge_date": "2026-10-10",
+    "diagnosis": "Inguinal hernia",
+    "total_billed": 108900.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM056",
+   "decision": "query",
+   "payable": 99478,
+   "flags": [
+    "duplicate_bill"
+   ],
+   "fields": {
+    "patient_name": "Naveen Menon",
+    "admission_date": "2026-11-07",
+    "discharge_date": "2026-11-11",
+    "diagnosis": "Fracture of radius",
+    "total_billed": 143800.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM057",
+   "decision": "approve",
+   "payable": 95300,
+   "flags": [],
+   "fields": {
+    "patient_name": "Kavita Agarwal",
+    "admission_date": "2026-10-21",
+    "discharge_date": "2026-10-27",
+    "diagnosis": "Acute appendicitis",
+    "total_billed": 96900.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM058",
+   "decision": "partial",
+   "payable": 92422,
+   "flags": [],
+   "fields": {
+    "patient_name": "Usha Joshi",
+    "admission_date": "2026-10-06",
+    "discharge_date": "2026-10-09",
+    "diagnosis": "Fracture of radius",
+    "total_billed": 131400.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM059",
+   "decision": "reject",
+   "payable": 0,
+   "flags": [],
+   "fields": {
+    "patient_name": "Arvind Rao",
+    "admission_date": "2026-11-19",
+    "discharge_date": "2026-11-20",
+    "diagnosis": "Cataract",
+    "total_billed": 81250.0
+   },
+   "gold": null
+  },
+  {
+   "claim_id": "CLM060",
+   "decision": "partial",
+   "payable": 24000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Naveen Joshi",
+    "admission_date": "2026-10-12",
+    "discharge_date": "2026-10-13",
+    "diagnosis": "Cataract",
+    "total_billed": 122200.0
+   },
+   "gold": null
+  }
+ ]
+}
