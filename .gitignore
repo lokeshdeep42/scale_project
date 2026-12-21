@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+scratch/
+data_raw/
+_preview/
+*.zip
+var/
+.env
+evals/out/
