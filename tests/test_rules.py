@@ -91,3 +91,13 @@ def test_sum_insured_cap():
     f = ClaimFacts("c", date(2026, 10, 1), date(2026, 10, 3), "Pneumonia", lines=L(("Pharmacy", 900000)))
     r = adjudicate(f, Member("SMART", 500000, date(2020, 1, 1)), PLANS["SMART"])
     assert r.payable == 500000
+
+
+def test_reduced_lines_round_to_rupee_before_summing():
+    # CLM010 shape: room 10,800/day vs 6,000 limit; nursing 3,200 -> 1,777.78 -> 1,778; doctor 4,800 -> 2,666.67 -> 2,667
+    f = ClaimFacts("r", date(2026, 10, 14), date(2026, 10, 18), "Typhoid fever", room_text="Single room", room_rate_per_day=10800, room_days=4,
+                   lines=L(("Room rent", 43200), ("Nursing charges", 3200), ("Doctor visit charges", 4800), ("Pharmacy", 9000), ("Diagnostics", 3000), ("Consumables", 2000)))
+    r = adjudicate(f, Member("FAMILY", 500000, date(2020, 1, 1)), PLANS["FAMILY"])
+    by = {l.description: float(l.payable) for l in r.lines}
+    assert by["Nursing charges"] == 1778 and by["Doctor visit charges"] == 2667
+    assert r.payable == 24000 + 1778 + 2667 + 14000

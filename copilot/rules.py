@@ -31,6 +31,11 @@ def _q(x: Decimal) -> Decimal:
     return x.quantize(TWO, rounding=ROUND_HALF_UP)
 
 
+def _rupee(x: Decimal) -> Decimal:
+    """Reduced lines are rounded to whole rupees, half up, *before* summing (matches how the reference answers are produced)."""
+    return x.quantize(D(1), rounding=ROUND_HALF_UP)
+
+
 def _norm(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
@@ -294,7 +299,7 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
             cite("5.1")
         elif r.category == "ROOM":
             if factor < 1:
-                r.payable = r.billed * factor
+                r.payable = _rupee(r.billed * factor)
                 r.reason = (f"Room rent capped at INR {limit_day:,.0f}/day against INR {rate:,.0f}/day charged "
                             f"({'ICU' if is_icu else 'normal room'} limit)")
                 r.clauses = ["4.1"]
@@ -304,7 +309,7 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
                 r.clauses = ["4.1"]
         elif r.category == "PROPORTIONATE":
             if factor < 1:
-                r.payable = r.billed * factor
+                r.payable = _rupee(r.billed * factor)
                 r.reason = (f"Paid in proportion {limit_day:,.0f}/{rate:,.0f} = {float(factor):.4f} because room rent "
                             f"exceeded the limit")
                 r.clauses = ["4.2"]
