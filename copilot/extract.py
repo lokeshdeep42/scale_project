@@ -344,6 +344,11 @@ def extract_id(page: PageImage, rows: list[Row]) -> DocResult:
     return r
 
 
+def _plausible_name(s: str) -> bool:
+    t = (s or "").strip()
+    return len(t) >= 3 and sum(ch.isdigit() for ch in t) == 0 and len(re.findall(r"[A-Za-z]", t)) >= 3
+
+
 def extract_other(page: PageImage, rows: list[Row]) -> DocResult:
     r = DocResult("other", page.page_id, page.file, page.page_no)
     txt = page_norm_text(page)
@@ -354,7 +359,10 @@ def extract_other(page: PageImage, rows: list[Row]) -> DocResult:
         f = find_value(page, rows, ["Patient"], min_score=85)
         if f:
             val = re.split(r"\s*c\w{0,3}ected\s*:?", f.value, maxsplit=1, flags=re.I)[0]
-            r.fields["patient_name"] = _fld(split_name(val), f, page)
+            if _plausible_name(val):                 # a date or digits in the "name" means the label split failed: say nothing
+                r.fields["patient_name"] = _fld(split_name(val), f, page)
+            else:
+                r.notes.append("lab patient name unreadable")
             d = parse_date(f.value)
             if d:
                 r.fields["collected_date"] = _fld(d.isoformat(), f, page)

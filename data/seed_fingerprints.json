@@ -1,0 +1,1046 @@
+[
+{
+"claim_id": "CLM001",
+"kind": "bill_no",
+"key": "ap0202617113",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "AP0/2026/17113"
+}
+},
+{
+"claim_id": "CLM001",
+"kind": "bill_content",
+"key": "c88acfaab8450e3c57365084b4ada3f43742f1c20be7e712ef67f0b4bce93ef6",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "AP0/2026/17113"
+}
+},
+{
+"claim_id": "CLM002",
+"kind": "bill_no",
+"key": "sun202652229",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/52229"
+}
+},
+{
+"claim_id": "CLM002",
+"kind": "bill_content",
+"key": "25594477b7a7bf9ecbe59d5f9ee84d3eb589451cc61e28b4d32f68aa5df514a8",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/52229"
+}
+},
+{
+"claim_id": "CLM003",
+"kind": "bill_no",
+"key": "ap0202631199",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "APO/2026/31199"
+}
+},
+{
+"claim_id": "CLM003",
+"kind": "bill_content",
+"key": "f0ed768434fdb17a17b5b55805fb0f07e7e7e2d1310c7115a333e856a218c375",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "APO/2026/31199"
+}
+},
+{
+"claim_id": "CLM004",
+"kind": "bill_no",
+"key": "sun202691722",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "SUN/2026/91722"
+}
+},
+{
+"claim_id": "CLM004",
+"kind": "bill_content",
+"key": "c1e904c65ca74fcf2ff60a1dfea9312f031e7cfc0b26d96eb526576add4d9347",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "SUN/2026/91722"
+}
+},
+{
+"claim_id": "CLM005",
+"kind": "bill_no",
+"key": "sun202642934",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/42934"
+}
+},
+{
+"claim_id": "CLM005",
+"kind": "bill_content",
+"key": "455994c61031a2302fe790ab4c7638d249893e8d6104f6e2058a8280461bef8f",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/42934"
+}
+},
+{
+"claim_id": "CLM006",
+"kind": "bill_no",
+"key": "sun202684995",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "SUN/2026/84995"
+}
+},
+{
+"claim_id": "CLM006",
+"kind": "bill_content",
+"key": "5a04d74e8bed17199bb89e11beffb17b991a09592c23f4be6d96ee16d8a72915",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "SUN/2026/84995"
+}
+},
+{
+"claim_id": "CLM007",
+"kind": "bill_no",
+"key": "ap0202665010",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "APO/202.6/65010"
+}
+},
+{
+"claim_id": "CLM007",
+"kind": "bill_content",
+"key": "9f571c04fb97e82d8b78c256dec47ed5b8b59f8950e081968c717c766398a45b",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "APO/202.6/65010"
+}
+},
+{
+"claim_id": "CLM008",
+"kind": "bill_no",
+"key": "ap0202661571",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "AP0/2026/61571"
+}
+},
+{
+"claim_id": "CLM008",
+"kind": "bill_content",
+"key": "17a2b821d5a3a1b70e8f44b2e6d577f53d8e1f9b5fc97c9e1e43343c3906d6a0",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "AP0/2026/61571"
+}
+},
+{
+"claim_id": "CLM009",
+"kind": "bill_no",
+"key": "shr202673141",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "SHR/2026/73141"
+}
+},
+{
+"claim_id": "CLM009",
+"kind": "bill_content",
+"key": "1a9a7263f72dd5a1152891cecc431319160cc968918f4ab2d690e70117e07b88",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "SHR/2026/73141"
+}
+},
+{
+"claim_id": "CLM010",
+"kind": "bill_no",
+"key": "shr202611443",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SHR/2026/11443"
+}
+},
+{
+"claim_id": "CLM010",
+"kind": "bill_content",
+"key": "1d349b8961f1df3172c4ac0c8aa6e6dd9b586397fd54fc0577419baa75983436",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SHR/2026/11443"
+}
+},
+{
+"claim_id": "CLM011",
+"kind": "bill_no",
+"key": "sun202681511",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/81511"
+}
+},
+{
+"claim_id": "CLM011",
+"kind": "bill_content",
+"key": "2f7fc3ce5e209f9e751ad0a9b33c9ef245e94951f954bb6e0278ff4b42fb91e4",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/81511"
+}
+},
+{
+"claim_id": "CLM012",
+"kind": "bill_no",
+"key": "10t202664402",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "LOT/2026/64402"
+}
+},
+{
+"claim_id": "CLM012",
+"kind": "bill_content",
+"key": "28180b380bef486fd60bf2eaedaf5733ef028681eee0fbad4839b0be010f7b6f",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "LOT/2026/64402"
+}
+},
+{
+"claim_id": "CLM013",
+"kind": "bill_no",
+"key": "10t202662115",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "LOT/2026/62115"
+}
+},
+{
+"claim_id": "CLM013",
+"kind": "bill_content",
+"key": "70d178be4f861302119bbe8a9ff22bef062ae468f0afeffdc94683a9ffe0ff22",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "LOT/2026/62115"
+}
+},
+{
+"claim_id": "CLM014",
+"kind": "bill_no",
+"key": "sun202664153",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/64153"
+}
+},
+{
+"claim_id": "CLM014",
+"kind": "bill_content",
+"key": "feb12dfe26811d4d5c63445998c9dfdaa25b6f8d434b0b0d9a2219e34921194e",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "SUN/2026/64153"
+}
+},
+{
+"claim_id": "CLM015",
+"kind": "bill_no",
+"key": "c1t202631605",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/31605"
+}
+},
+{
+"claim_id": "CLM015",
+"kind": "bill_content",
+"key": "a5f4a3ca1e84fae9777486ceb00e3bf42df62b518697ec6f3102266bddded953",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/31605"
+}
+},
+{
+"claim_id": "CLM016",
+"kind": "bill_no",
+"key": "10t202694934",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "LOT/2026/94934"
+}
+},
+{
+"claim_id": "CLM016",
+"kind": "bill_content",
+"key": "ea680f2ec561a79588f94ce963ee2236b63947addf76e412c41666c04d68f63a",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "LOT/2026/94934"
+}
+},
+{
+"claim_id": "CLM017",
+"kind": "bill_no",
+"key": "sun202650119",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "SUN/2026/50119"
+}
+},
+{
+"claim_id": "CLM017",
+"kind": "bill_content",
+"key": "4c17610fefcf8b0666a90cbff313713f7cd542cd9b53a5e241e6bbe72e331967",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "SUN/2026/50119"
+}
+},
+{
+"claim_id": "CLM018",
+"kind": "bill_no",
+"key": "10t202621853",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "LOT/2026/21853"
+}
+},
+{
+"claim_id": "CLM018",
+"kind": "bill_content",
+"key": "00ab938d8a5c1ccce4510b25fe3d84b20dd3f8054957553c8a91f754db88c561",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "LOT/2026/21853"
+}
+},
+{
+"claim_id": "CLM019",
+"kind": "bill_no",
+"key": "sun202696594",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "SUN/2026/96594"
+}
+},
+{
+"claim_id": "CLM019",
+"kind": "bill_content",
+"key": "47ae5fcd466c219d7851bbfef1c9aae29bf207b066dae663ca56fc29fb589820",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "SUN/2026/96594"
+}
+},
+{
+"claim_id": "CLM020",
+"kind": "bill_no",
+"key": "ap0202615831",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "APO/2026/15831"
+}
+},
+{
+"claim_id": "CLM020",
+"kind": "bill_content",
+"key": "d01a59e5816a41aeaf60e6c17eb3c2b6a150e2c3b09fc4de9e6cb4001a9ed0ee",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "APO/2026/15831"
+}
+},
+{
+"claim_id": "CLM021",
+"kind": "bill_no",
+"key": "c1t202630544",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "CIT/2026/30544"
+}
+},
+{
+"claim_id": "CLM021",
+"kind": "bill_content",
+"key": "c5baade3e68529e68b893e74919a4e26f924585ac04d8b579f0fc00fc15b0cda",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "CIT/2026/30544"
+}
+},
+{
+"claim_id": "CLM022",
+"kind": "bill_no",
+"key": "c1t202694365",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/94365"
+}
+},
+{
+"claim_id": "CLM022",
+"kind": "bill_content",
+"key": "2dd08fd3143b7c56cf6ea77405ac084e93135829c507edbffd189e6e72936c76",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/94365"
+}
+},
+{
+"claim_id": "CLM023",
+"kind": "bill_no",
+"key": "ap0202691151",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "APO/2026/91151"
+}
+},
+{
+"claim_id": "CLM023",
+"kind": "bill_content",
+"key": "8941bfd9e19edcba78011473a65c68ca3acbcf718fe86ed4af6b6827e345f541",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "APO/2026/91151"
+}
+},
+{
+"claim_id": "CLM024",
+"kind": "bill_no",
+"key": "shr202685575",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "SHR/2026/85575"
+}
+},
+{
+"claim_id": "CLM024",
+"kind": "bill_content",
+"key": "ca06e2c9b381b6fe7b8c32db846faf5bd0e3b3b9f0e1d84a1f6e147dec8848ef",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "SHR/2026/85575"
+}
+},
+{
+"claim_id": "CLM025",
+"kind": "bill_no",
+"key": "sun202695662",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "SUN/2026/95662"
+}
+},
+{
+"claim_id": "CLM025",
+"kind": "bill_content",
+"key": "bee867eec33575d965d05ccec8cb274c6bd410bd03d592ee3485a139cff0efd3",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "SUN/2026/95662"
+}
+},
+{
+"claim_id": "CLM026",
+"kind": "bill_no",
+"key": "c1t202675788",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/75788"
+}
+},
+{
+"claim_id": "CLM026",
+"kind": "bill_content",
+"key": "64f087982e10c6a2a696fb28b4f81d7895589088d71a308a52da2788db8db197",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/75788"
+}
+},
+{
+"claim_id": "CLM027",
+"kind": "bill_no",
+"key": "ap0202688609",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "APO/2026/88609"
+}
+},
+{
+"claim_id": "CLM027",
+"kind": "bill_content",
+"key": "868ec7a58aea295182d30425397cf9f7ae2be024b6d76c0dc633aeebd579bf68",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "APO/2026/88609"
+}
+},
+{
+"claim_id": "CLM028",
+"kind": "bill_no",
+"key": "ap0202622422",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "APO/2026/22422"
+}
+},
+{
+"claim_id": "CLM028",
+"kind": "bill_content",
+"key": "8092d5fae6482904439988de9d5c8c2bf42297b6b8424c3f8b588f102d870b06",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "APO/2026/22422"
+}
+},
+{
+"claim_id": "CLM029",
+"kind": "bill_no",
+"key": "c1t202671245",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/71245"
+}
+},
+{
+"claim_id": "CLM029",
+"kind": "bill_content",
+"key": "383f5ca749defa842cc0e551c66fb50061efa1fc27e8b4f2237f9674d88ca59b",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/71245"
+}
+},
+{
+"claim_id": "CLM030",
+"kind": "bill_no",
+"key": "10t202617872",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "LOT/2026/17872"
+}
+},
+{
+"claim_id": "CLM030",
+"kind": "bill_content",
+"key": "303476dfb3295fdc12a78b6121cd440aa40181814e2df114cdd8d90ead917276",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "LOT/2026/17872"
+}
+},
+{
+"claim_id": "CLM031",
+"kind": "bill_no",
+"key": "ap0202647448",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/47448"
+}
+},
+{
+"claim_id": "CLM031",
+"kind": "bill_content",
+"key": "4a277e71a0ec4df73d1d3470e21e5a44e02823e8a47899e801a888c412cc40d1",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/47448"
+}
+},
+{
+"claim_id": "CLM033",
+"kind": "bill_no",
+"key": "ap0202620028",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/20028"
+}
+},
+{
+"claim_id": "CLM033",
+"kind": "bill_content",
+"key": "697ed4268be5d77932248bd034030cbbdbbfdac18fb40c8e05e082de8ed6bf73",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/20028"
+}
+},
+{
+"claim_id": "CLM034",
+"kind": "bill_no",
+"key": "sun202610040",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "SUN/2026/10040"
+}
+},
+{
+"claim_id": "CLM034",
+"kind": "bill_content",
+"key": "402142ed4949e9bbe6f5bc8da9f7169704f3da6c6b04c336cadb5d9d5b000f67",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "SUN/2026/10040"
+}
+},
+{
+"claim_id": "CLM035",
+"kind": "bill_no",
+"key": "c1t202624580",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "CIT/2026/24580"
+}
+},
+{
+"claim_id": "CLM035",
+"kind": "bill_content",
+"key": "64423b7df28171bb352ea39385e07a03d674bcb67fa20323cbd5e6cd980f4b25",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "CIT/2026/24580"
+}
+},
+{
+"claim_id": "CLM036",
+"kind": "bill_no",
+"key": "sun202673252",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "SUN/2026/73252"
+}
+},
+{
+"claim_id": "CLM036",
+"kind": "bill_content",
+"key": "ba9a4bbb477c471ce20ec7c732a0f4106568d0703f11ed5494adeb0c4036b600",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "SUN/2026/73252"
+}
+},
+{
+"claim_id": "CLM037",
+"kind": "bill_no",
+"key": "c1t202631847",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/31847"
+}
+},
+{
+"claim_id": "CLM037",
+"kind": "bill_content",
+"key": "3fe7cd899a162341cfde954ecfc1dd7b2c4954f6e6f0b7aecee6193aad722f0b",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/31847"
+}
+},
+{
+"claim_id": "CLM038",
+"kind": "bill_no",
+"key": "10t202673979",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "LOT/2026/73979"
+}
+},
+{
+"claim_id": "CLM038",
+"kind": "bill_content",
+"key": "4aa60688f9469c96aa2897628b434f2679286a1f6602ea49b68258a3420dc0af",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "LOT/2026/73979"
+}
+},
+{
+"claim_id": "CLM039",
+"kind": "bill_no",
+"key": "med202697679",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "MED/2026/97679"
+}
+},
+{
+"claim_id": "CLM039",
+"kind": "bill_content",
+"key": "380eb3e3caa53597fc984e4be3f53b34b0422407fc4cabb37d0d5c53debe51bf",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "MED/2026/97679"
+}
+},
+{
+"claim_id": "CLM040",
+"kind": "bill_no",
+"key": "10t202685552",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "LOT/2026/85552"
+}
+},
+{
+"claim_id": "CLM040",
+"kind": "bill_content",
+"key": "5a42167982b0c58cf40e9b21db5d799f72c071b7e7e67a598952be873f0e86ac",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "LOT/2026/85552"
+}
+},
+{
+"claim_id": "CLM041",
+"kind": "bill_no",
+"key": "med202692186",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "MED/2026/92186"
+}
+},
+{
+"claim_id": "CLM041",
+"kind": "bill_content",
+"key": "47c88f126dd7cfab1f08801b40cf7aae86c85a56e23920611a6f3002de2abbf6",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "MED/2026/92186"
+}
+},
+{
+"claim_id": "CLM042",
+"kind": "bill_no",
+"key": "med202686298",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "MED/2026/86298"
+}
+},
+{
+"claim_id": "CLM042",
+"kind": "bill_content",
+"key": "35fd22b830c178401e6b330cf7f5868c6785686275ff29f61cbf5d1aef83a7bf",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "MED/2026/86298"
+}
+},
+{
+"claim_id": "CLM043",
+"kind": "bill_no",
+"key": "ap0202654841",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "APO/2026/54841"
+}
+},
+{
+"claim_id": "CLM043",
+"kind": "bill_content",
+"key": "443d7d05f806dc9508527f109bb705fd1de0f5f95f2bfcecd4762529ea8fa890",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "APO/2026/54841"
+}
+},
+{
+"claim_id": "CLM044",
+"kind": "bill_no",
+"key": "sun202647827",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "SUN/2026/47827"
+}
+},
+{
+"claim_id": "CLM044",
+"kind": "bill_content",
+"key": "a8d0477f21fbd1a38675ef96d88934559ded8a5898a540d212cc04b8904edc75",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "SUN/2026/47827"
+}
+},
+{
+"claim_id": "CLM045",
+"kind": "bill_no",
+"key": "c1t202638668",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/38668"
+}
+},
+{
+"claim_id": "CLM045",
+"kind": "bill_content",
+"key": "9ecd6f231d9bafc438bdd8405e60f342412519a49e51811b76979db80ead0724",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/38668"
+}
+},
+{
+"claim_id": "CLM046",
+"kind": "bill_no",
+"key": "10t202680413",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "LOT/2026/80413"
+}
+},
+{
+"claim_id": "CLM046",
+"kind": "bill_content",
+"key": "3a6b54117e5c30c65a2706968bcaf84b7ee4a8ba27959264337cfecb35122058",
+"meta": {
+"file": "scan_05.pdf",
+"bill_no": "LOT/2026/80413"
+}
+},
+{
+"claim_id": "CLM047",
+"kind": "bill_no",
+"key": "shr202651093",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "SHR/2026/51093"
+}
+},
+{
+"claim_id": "CLM047",
+"kind": "bill_content",
+"key": "a5d2bd9e0cc095c0b72c4f1f54549f8e9363f6d397af9c769df03d24ead4907d",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "SHR/2026/51093"
+}
+},
+{
+"claim_id": "CLM048",
+"kind": "bill_no",
+"key": "ap0202693277",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "APO/2026/93277"
+}
+},
+{
+"claim_id": "CLM048",
+"kind": "bill_content",
+"key": "e2e008171feb4daf15be8a47fb855ddfb6453ad6387f7104cfc0fe39947b7b0d",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "APO/2026/93277"
+}
+},
+{
+"claim_id": "CLM049",
+"kind": "bill_no",
+"key": "10t202653379",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "LOT/2026/53379"
+}
+},
+{
+"claim_id": "CLM049",
+"kind": "bill_content",
+"key": "c2909e3c263d507008dd90b9da26436bda9c5edfefa25cc6b6bcfa055b636466",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "LOT/2026/53379"
+}
+},
+{
+"claim_id": "CLM050",
+"kind": "bill_no",
+"key": "med202638067",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "MED/2026/38067"
+}
+},
+{
+"claim_id": "CLM050",
+"kind": "bill_content",
+"key": "9ad15feac7331af7672719d365276a84deb7033b92c6821f02361417a524dbbb",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "MED/2026/38067"
+}
+},
+{
+"claim_id": "CLM051",
+"kind": "bill_no",
+"key": "ap0202669675",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/69675"
+}
+},
+{
+"claim_id": "CLM051",
+"kind": "bill_content",
+"key": "27043f8e3f31769c30de4aeec37a8a18497efcbb350aea8c07e0ec2241c3b2d1",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/69675"
+}
+},
+{
+"claim_id": "CLM052",
+"kind": "bill_no",
+"key": "med202678876",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "MED/2026/78876"
+}
+},
+{
+"claim_id": "CLM052",
+"kind": "bill_content",
+"key": "0eb2b3076d26ea1563d4b240754f35955d55a385be65f389a97a871927f697fe",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "MED/2026/78876"
+}
+},
+{
+"claim_id": "CLM053",
+"kind": "bill_no",
+"key": "c1t202627489",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/27489"
+}
+},
+{
+"claim_id": "CLM053",
+"kind": "bill_content",
+"key": "2fcf3c3efc235a1f6b6ae0108affdc11924a9a37ff0b1da6b21e364c4572522e",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "CIT/2026/27489"
+}
+},
+{
+"claim_id": "CLM054",
+"kind": "bill_no",
+"key": "med202657892",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "MED/2026/57892"
+}
+},
+{
+"claim_id": "CLM054",
+"kind": "bill_content",
+"key": "6186a1bef95b31c0acfc396f41963737f065329684ba0fc76225b96c936581d6",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "MED/2026/57892"
+}
+},
+{
+"claim_id": "CLM055",
+"kind": "bill_no",
+"key": "sun202668990",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "SUN/2026/68990"
+}
+},
+{
+"claim_id": "CLM055",
+"kind": "bill_content",
+"key": "865ae0b5f7389a073d14430b83453ef058d1087d2f0cca0a70b83faef32cd5fa",
+"meta": {
+"file": "scan_03.pdf",
+"bill_no": "SUN/2026/68990"
+}
+},
+{
+"claim_id": "CLM057",
+"kind": "bill_no",
+"key": "c1t202627332",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/27332"
+}
+},
+{
+"claim_id": "CLM057",
+"kind": "bill_content",
+"key": "662f319dd725d901d9c24e18a030b43c8cd006dab23bf05d17e253be4500c74d",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/27332"
+}
+},
+{
+"claim_id": "CLM058",
+"kind": "bill_no",
+"key": "c1t202641631",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/41631"
+}
+},
+{
+"claim_id": "CLM058",
+"kind": "bill_content",
+"key": "e35d656ac60672b20b829e94f30f7359a872c1d2c066cda8bd90de79aaa52627",
+"meta": {
+"file": "scan_02.pdf",
+"bill_no": "CIT/2026/41631"
+}
+},
+{
+"claim_id": "CLM059",
+"kind": "bill_no",
+"key": "ap0202666318",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "APO/2026/66318"
+}
+},
+{
+"claim_id": "CLM059",
+"kind": "bill_content",
+"key": "5522c7a679451ea877295d884003bdf25329580d5e840739fa33084b608d6fec",
+"meta": {
+"file": "scan_01.pdf",
+"bill_no": "APO/2026/66318"
+}
+},
+{
+"claim_id": "CLM060",
+"kind": "bill_no",
+"key": "ap0202660445",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/60445"
+}
+},
+{
+"claim_id": "CLM060",
+"kind": "bill_content",
+"key": "0477a108888cdea9fb744106da9696fe58c10e43dfdbba856ee15dc53662dafa",
+"meta": {
+"file": "scan_04.pdf",
+"bill_no": "APO/2026/60445"
+}
+}
+]

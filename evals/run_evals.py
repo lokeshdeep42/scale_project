@@ -117,7 +117,15 @@ def main() -> int:
         wall = time.perf_counter() - t0
         rec = store.get_claim(cid)
         res = rec.get("result") or {}
-        rows.append({"claim_id": cid, "status": rec["status"], "wall_s": wall, "result": res, "steps": store.steps(cid), "error": rec.get("error")})
+        steps = store.steps(cid)
+        # OCR results are cached across runs; replace the (near-zero) cache-hit time with the OCR time recorded when the page was
+        # actually processed, so latency and end-to-end figures describe a cold run
+        ocr_s = pipe._ocr_seconds.get(cid, 0.0)
+        for st in steps:
+            if st["step"] == "ingest_ocr":
+                wall += ocr_s - st["ms"] / 1000.0
+                st["ms"] = ocr_s * 1000.0
+        rows.append({"claim_id": cid, "status": rec["status"], "wall_s": wall, "result": res, "steps": steps, "error": rec.get("error")})
         g = gold.get(cid)
         tag = ""
         if g and res:

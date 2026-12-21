@@ -40,6 +40,11 @@ def _age_on(dob: date, on: date) -> int:
     return on.year - dob.year - ((on.month, on.day) < (dob.month, dob.day))
 
 
+def _bill_key(no: str) -> str:
+    """Bill numbers are OCR'd: O/0 and I/l/1 are interchangeable for matching purposes (same mapping on both sides)."""
+    return norm(no).translate(str.maketrans({"o": "0", "i": "1", "l": "1"}))
+
+
 def bill_fingerprints(docs: list[DocResult]) -> list[tuple[str, str, dict]]:
     """Keys used to recognise the *same bill* turning up on another claim."""
     out: list[tuple[str, str, dict]] = []
@@ -51,7 +56,7 @@ def bill_fingerprints(docs: list[DocResult]) -> list[tuple[str, str, dict]]:
         tot = d.fields.get("printed_total", {}).get("value")
         meta = {"bill_no": no, "hospital": hosp, "total": tot, "file": d.file}
         if no:
-            out.append(("bill_no", norm(no), meta))
+            out.append(("bill_no", _bill_key(no), meta))
         lines = "|".join(f"{norm(li['description'])}:{li['amount']}" for li in d.line_items)
         if lines:
             out.append(("bill_content", hashlib.sha256(f"{norm(hosp)}|{lines}".encode()).hexdigest(), meta))
