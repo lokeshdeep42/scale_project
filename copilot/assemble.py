@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from .extract import DocResult
@@ -100,13 +100,22 @@ def assemble(docs: list[DocResult], core: dict | None = None) -> dict[str, Any]:
     total = round(sum(li["amount"] or 0 for li in items), 2)
     fields["total_billed"] = {"value": total, "conf": min([li["conf"] for li in items] or [0.0]),
                               "derived": "sum of bill line items",
-                              "src": [li["src"] for li in items][:1] and None}
+                              "sources": [li["src"] for li in items]}
     out["line_items"] = items
     printed = [b.fields["printed_total"] for b in bills if "printed_total" in b.fields]
     out["printed_totals"] = [{"value": p["value"], "src": p.get("src")} for p in printed]
     rooms = [b.fields["room"]["value"] for b in bills if "room" in b.fields and isinstance(b.fields["room"].get("value"), dict)]
     out["room"] = rooms[0] if rooms else {}
     dis = [d for d in docs if d.doc_type == "discharge"]
+    # Documents that show a discharge date *before* admission are tampered/mis-keyed (and flagged elsewhere).  The reported
+    # discharge date is then the one implied by the billed room-days, clearly marked as inferred, with the documents' value kept.
+    adm_d, dis_d = _iso(fields.get("admission_date", {}).get("value")), _iso(fields.get("discharge_date", {}).get("value"))
+    days = out["room"].get("days") if out["room"] else None
+    if adm_d and dis_d and dis_d < adm_d and days and 0 < days < 60:
+        original = dict(fields["discharge_date"])
+        out["conflicts"].setdefault("discharge_date", []).append({"doc_type": "documents", "value": original["value"], "src": original.get("src")})
+        fields["discharge_date"] = {**original, "value": (adm_d + timedelta(days=days)).isoformat(), "conf": min(original.get("conf", 0.5), 0.5),
+                                    "inferred": f"admission + {days} billed room day(s); documents state {original['value']}, which is before admission"}
     out["procedure"] = dis[0].fields.get("procedure", {}).get("value", "") if dis else ""
     out["history"] = dis[0].fields.get("history", {}).get("value", "") if dis else ""
     out["bill_numbers"] = [b.fields.get("bill_no", {}).get("value") for b in bills]

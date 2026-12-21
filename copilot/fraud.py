@@ -148,7 +148,7 @@ def detect(docs: list[DocResult], extraction: dict, core: dict | None, store, cl
         if not f or not f.get("value"):
             continue
         thr = NAME_HANDWRITTEN if d.doc_type in ("prescription", "other") else NAME_STRICT
-        named.append((d.doc_type, f.get("raw", f["value"]), thr, _src(f)))
+        named.append((d.doc_type, f["value"], thr, _src(f)))
     ref_name = core["member_name"] if core else None
     if ref_name:
         for t, n, thr, s in named:

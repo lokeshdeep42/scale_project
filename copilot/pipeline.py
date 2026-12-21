@@ -326,7 +326,9 @@ class Pipeline:
         }
         explanation = explain({**adj_dict, "reasons": reasons, "decision": decision, "payable": payable}, flags, self.llm, adj_ctx and adj_ctx["plan"], use)
         # ---- cost model (INR): compute + LLM tokens; OCR/rules are local
-        cpu_s = max(0.0, time.process_time() - cpu0) + self._ocr_seconds.get(claim_id, 0.0)   # + OCR time (also when served from cache)
+        # worker-seconds consumed: OCR time (recorded with the cached OCR, so it is honest on re-runs) plus every other step
+        others = sum(st["ms"] for st in self.store.steps(claim_id) if st["step"] not in ("ingest_ocr",)) / 1000.0
+        cpu_s = self._ocr_seconds.get(claim_id, 0.0) + others
         llm_inr = (use.input_tokens * LLM_PRICE_USD_PER_M["input"] + use.output_tokens * LLM_PRICE_USD_PER_M["output"]) / 1e6 * self.s.inr_per_usd
         cost = round(cpu_s * self.s.compute_inr_per_cpu_second + llm_inr, 4)
         result = {

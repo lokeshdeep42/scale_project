@@ -353,7 +353,7 @@ def extract_other(page: PageImage, rows: list[Row]) -> DocResult:
             r.fields["lab"] = {"value": l.text, "conf": round(l.conf, 3)}
         f = find_value(page, rows, ["Patient"], min_score=85)
         if f:
-            val = re.split(r"collected", f.value, flags=re.I)[0]
+            val = re.split(r"\s*c\w{0,3}ected\s*:?", f.value, maxsplit=1, flags=re.I)[0]
             r.fields["patient_name"] = _fld(split_name(val), f, page)
             d = parse_date(f.value)
             if d:

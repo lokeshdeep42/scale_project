@@ -43,7 +43,7 @@ def parse_amount(s: str) -> float | None:
     if not m:
         return None
     raw = fix_digits(m.group(0)).strip(" ,;:.")
-    pm = re.match(r"^([\d,;:.\s]*\d)[.,:;](\d{2})$", raw)
+    pm = re.match(r"^(.*\d)[,;:.\s]+(\d{2})$", raw)
     if pm:
         whole, paise = pm.group(1), pm.group(2)
     else:
