@@ -1,0 +1,582 @@
+{
+ "STH2400074": {
+  "age": 52,
+  "dob": "1974-03-09",
+  "first_policy_start": "2024-01-20",
+  "gender": "F",
+  "member_name": "Geeta Menon",
+  "plan": "SMART",
+  "policy_number": "STH2400074",
+  "sum_insured": 500000.0
+ },
+ "STH2400111": {
+  "age": 31,
+  "dob": "1995-05-27",
+  "first_policy_start": "2024-09-15",
+  "gender": "M",
+  "member_name": "Mohan Pillai",
+  "plan": "SMART",
+  "policy_number": "STH2400111",
+  "sum_insured": 1000000.0
+ },
+ "STH2400185": {
+  "age": 31,
+  "dob": "1995-01-09",
+  "first_policy_start": "2026-03-09",
+  "gender": "F",
+  "member_name": "Rekha Menon",
+  "plan": "SMART",
+  "policy_number": "STH2400185",
+  "sum_insured": 500000.0
+ },
+ "STH2400222": {
+  "age": 38,
+  "dob": "1988-01-10",
+  "first_policy_start": "2023-11-15",
+  "gender": "F",
+  "member_name": "Lalitha Bhatt",
+  "plan": "FAMILY",
+  "policy_number": "STH2400222",
+  "sum_insured": 1000000.0
+ },
+ "STH2400259": {
+  "age": 65,
+  "dob": "1961-01-22",
+  "first_policy_start": "2026-04-30",
+  "gender": "M",
+  "member_name": "Venkat Das",
+  "plan": "SENIOR",
+  "policy_number": "STH2400259",
+  "sum_insured": 1000000.0
+ },
+ "STH2400407": {
+  "age": 66,
+  "dob": "1960-10-17",
+  "first_policy_start": "2022-07-29",
+  "gender": "F",
+  "member_name": "Sunita Pillai",
+  "plan": "SMART",
+  "policy_number": "STH2400407",
+  "sum_insured": 300000.0
+ },
+ "STH2400444": {
+  "age": 64,
+  "dob": "1962-07-12",
+  "first_policy_start": "2023-07-15",
+  "gender": "M",
+  "member_name": "Naveen Joshi",
+  "plan": "SENIOR",
+  "policy_number": "STH2400444",
+  "sum_insured": 500000.0
+ },
+ "STH2400481": {
+  "age": 74,
+  "dob": "1952-09-07",
+  "first_policy_start": "2024-06-05",
+  "gender": "M",
+  "member_name": "Arvind Saxena",
+  "plan": "SENIOR",
+  "policy_number": "STH2400481",
+  "sum_insured": 500000.0
+ },
+ "STH2400518": {
+  "age": 41,
+  "dob": "1985-05-25",
+  "first_policy_start": "2023-01-24",
+  "gender": "F",
+  "member_name": "Kavita Saxena",
+  "plan": "SMART",
+  "policy_number": "STH2400518",
+  "sum_insured": 1000000.0
+ },
+ "STH2400555": {
+  "age": 63,
+  "dob": "1963-01-08",
+  "first_policy_start": "2026-02-16",
+  "gender": "M",
+  "member_name": "Arvind Chauhan",
+  "plan": "SENIOR",
+  "policy_number": "STH2400555",
+  "sum_insured": 500000.0
+ },
+ "STH2400666": {
+  "age": 52,
+  "dob": "1974-07-12",
+  "first_policy_start": "2023-10-23",
+  "gender": "M",
+  "member_name": "Venkat Pillai",
+  "plan": "SMART",
+  "policy_number": "STH2400666",
+  "sum_insured": 1000000.0
+ },
+ "STH2400703": {
+  "age": 46,
+  "dob": "1980-09-17",
+  "first_policy_start": "2026-09-18",
+  "gender": "M",
+  "member_name": "Venkat Menon",
+  "plan": "FAMILY",
+  "policy_number": "STH2400703",
+  "sum_insured": 500000.0
+ },
+ "STH2400740": {
+  "age": 50,
+  "dob": "1976-09-22",
+  "first_policy_start": "2024-06-28",
+  "gender": "M",
+  "member_name": "Prakash Bhatt",
+  "plan": "SMART",
+  "policy_number": "STH2400740",
+  "sum_insured": 300000.0
+ },
+ "STH2400777": {
+  "age": 37,
+  "dob": "1989-03-09",
+  "first_policy_start": "2023-03-02",
+  "gender": "F",
+  "member_name": "Anita Menon",
+  "plan": "FAMILY",
+  "policy_number": "STH2400777",
+  "sum_insured": 500000.0
+ },
+ "STH2400814": {
+  "age": 68,
+  "dob": "1958-05-13",
+  "first_policy_start": "2023-04-29",
+  "gender": "F",
+  "member_name": "Lalitha Joshi",
+  "plan": "SENIOR",
+  "policy_number": "STH2400814",
+  "sum_insured": 1000000.0
+ },
+ "STH2400851": {
+  "age": 68,
+  "dob": "1958-04-16",
+  "first_policy_start": "2025-04-09",
+  "gender": "M",
+  "member_name": "Arvind Naidu",
+  "plan": "SENIOR",
+  "policy_number": "STH2400851",
+  "sum_insured": 1000000.0
+ },
+ "STH2400888": {
+  "age": 54,
+  "dob": "1972-08-19",
+  "first_policy_start": "2025-11-24",
+  "gender": "M",
+  "member_name": "Venkat Iyer",
+  "plan": "SMART",
+  "policy_number": "STH2400888",
+  "sum_insured": 1000000.0
+ },
+ "STH2400925": {
+  "age": 62,
+  "dob": "1964-07-26",
+  "first_policy_start": "2024-09-28",
+  "gender": "F",
+  "member_name": "Rekha Kulkarni",
+  "plan": "SENIOR",
+  "policy_number": "STH2400925",
+  "sum_insured": 500000.0
+ },
+ "STH2400962": {
+  "age": 71,
+  "dob": "1955-01-08",
+  "first_policy_start": "2023-12-05",
+  "gender": "F",
+  "member_name": "Geeta Saxena",
+  "plan": "SENIOR",
+  "policy_number": "STH2400962",
+  "sum_insured": 1000000.0
+ },
+ "STH2401036": {
+  "age": 61,
+  "dob": "1965-09-25",
+  "first_policy_start": "2025-10-30",
+  "gender": "M",
+  "member_name": "Ramesh Pillai",
+  "plan": "SENIOR",
+  "policy_number": "STH2401036",
+  "sum_insured": 300000.0
+ },
+ "STH2401110": {
+  "age": 55,
+  "dob": "1971-04-12",
+  "first_policy_start": "2025-01-30",
+  "gender": "F",
+  "member_name": "Geeta Chauhan",
+  "plan": "SMART",
+  "policy_number": "STH2401110",
+  "sum_insured": 300000.0
+ },
+ "STH2401147": {
+  "age": 41,
+  "dob": "1985-12-10",
+  "first_policy_start": "2022-06-07",
+  "gender": "M",
+  "member_name": "Dinesh Naidu",
+  "plan": "SMART",
+  "policy_number": "STH2401147",
+  "sum_insured": 300000.0
+ },
+ "STH2401221": {
+  "age": 56,
+  "dob": "1970-06-13",
+  "first_policy_start": "2024-05-31",
+  "gender": "M",
+  "member_name": "Naveen Iyer",
+  "plan": "FAMILY",
+  "policy_number": "STH2401221",
+  "sum_insured": 300000.0
+ },
+ "STH2401295": {
+  "age": 24,
+  "dob": "2002-01-07",
+  "first_policy_start": "2023-02-19",
+  "gender": "M",
+  "member_name": "Prakash Menon",
+  "plan": "SMART",
+  "policy_number": "STH2401295",
+  "sum_insured": 500000.0
+ },
+ "STH2401332": {
+  "age": 51,
+  "dob": "1975-03-24",
+  "first_policy_start": "2024-03-24",
+  "gender": "F",
+  "member_name": "Rekha Bhatt",
+  "plan": "SMART",
+  "policy_number": "STH2401332",
+  "sum_insured": 300000.0
+ },
+ "STH2401369": {
+  "age": 57,
+  "dob": "1969-03-25",
+  "first_policy_start": "2023-05-11",
+  "gender": "M",
+  "member_name": "Naveen Menon",
+  "plan": "FAMILY",
+  "policy_number": "STH2401369",
+  "sum_insured": 500000.0
+ },
+ "STH2401443": {
+  "age": 60,
+  "dob": "1966-05-17",
+  "first_policy_start": "2023-07-07",
+  "gender": "M",
+  "member_name": "Naveen Das",
+  "plan": "FAMILY",
+  "policy_number": "STH2401443",
+  "sum_insured": 300000.0
+ },
+ "STH2401480": {
+  "age": 36,
+  "dob": "1990-05-09",
+  "first_policy_start": "2023-02-02",
+  "gender": "F",
+  "member_name": "Kavita Agarwal",
+  "plan": "SMART",
+  "policy_number": "STH2401480",
+  "sum_insured": 500000.0
+ },
+ "STH2401591": {
+  "age": 50,
+  "dob": "1976-11-08",
+  "first_policy_start": "2022-05-15",
+  "gender": "F",
+  "member_name": "Anita Joshi",
+  "plan": "FAMILY",
+  "policy_number": "STH2401591",
+  "sum_insured": 1000000.0
+ },
+ "STH2401665": {
+  "age": 63,
+  "dob": "1963-12-04",
+  "first_policy_start": "2022-03-30",
+  "gender": "M",
+  "member_name": "Mohan Das",
+  "plan": "SENIOR",
+  "policy_number": "STH2401665",
+  "sum_insured": 300000.0
+ },
+ "STH2401702": {
+  "age": 75,
+  "dob": "1951-02-22",
+  "first_policy_start": "2024-05-18",
+  "gender": "M",
+  "member_name": "Naveen Joshi",
+  "plan": "SENIOR",
+  "policy_number": "STH2401702",
+  "sum_insured": 300000.0
+ },
+ "STH2401776": {
+  "age": 58,
+  "dob": "1968-04-12",
+  "first_policy_start": "2022-11-27",
+  "gender": "F",
+  "member_name": "Shobha Kulkarni",
+  "plan": "SMART",
+  "policy_number": "STH2401776",
+  "sum_insured": 1000000.0
+ },
+ "STH2401924": {
+  "age": 39,
+  "dob": "1987-05-05",
+  "first_policy_start": "2023-11-30",
+  "gender": "M",
+  "member_name": "Arvind Menon",
+  "plan": "FAMILY",
+  "policy_number": "STH2401924",
+  "sum_insured": 500000.0
+ },
+ "STH2401961": {
+  "age": 46,
+  "dob": "1980-02-03",
+  "first_policy_start": "2022-02-14",
+  "gender": "M",
+  "member_name": "Prakash Bhatt",
+  "plan": "SMART",
+  "policy_number": "STH2401961",
+  "sum_insured": 300000.0
+ },
+ "STH2401998": {
+  "age": 46,
+  "dob": "1980-05-12",
+  "first_policy_start": "2024-05-20",
+  "gender": "F",
+  "member_name": "Lalitha Saxena",
+  "plan": "SMART",
+  "policy_number": "STH2401998",
+  "sum_insured": 500000.0
+ },
+ "STH2402035": {
+  "age": 28,
+  "dob": "1998-03-24",
+  "first_policy_start": "2025-10-01",
+  "gender": "F",
+  "member_name": "Lalitha Chauhan",
+  "plan": "SMART",
+  "policy_number": "STH2402035",
+  "sum_insured": 300000.0
+ },
+ "STH2402072": {
+  "age": 35,
+  "dob": "1991-05-16",
+  "first_policy_start": "2023-07-15",
+  "gender": "M",
+  "member_name": "Arvind Rao",
+  "plan": "SMART",
+  "policy_number": "STH2402072",
+  "sum_insured": 500000.0
+ },
+ "STH2402109": {
+  "age": 42,
+  "dob": "1984-08-12",
+  "first_policy_start": "2025-02-28",
+  "gender": "F",
+  "member_name": "Geeta Das",
+  "plan": "SMART",
+  "policy_number": "STH2402109",
+  "sum_insured": 1000000.0
+ },
+ "STH2402183": {
+  "age": 52,
+  "dob": "1974-08-28",
+  "first_policy_start": "2025-05-17",
+  "gender": "M",
+  "member_name": "Ramesh Iyer",
+  "plan": "SMART",
+  "policy_number": "STH2402183",
+  "sum_insured": 1000000.0
+ },
+ "STH2402220": {
+  "age": 54,
+  "dob": "1972-02-12",
+  "first_policy_start": "2023-02-07",
+  "gender": "F",
+  "member_name": "Rekha Naidu",
+  "plan": "SMART",
+  "policy_number": "STH2402220",
+  "sum_insured": 500000.0
+ },
+ "STH2402257": {
+  "age": 31,
+  "dob": "1995-04-11",
+  "first_policy_start": "2023-04-12",
+  "gender": "F",
+  "member_name": "Lalitha Agarwal",
+  "plan": "SMART",
+  "policy_number": "STH2402257",
+  "sum_insured": 500000.0
+ },
+ "STH2402368": {
+  "age": 59,
+  "dob": "1967-10-08",
+  "first_policy_start": "2024-10-16",
+  "gender": "F",
+  "member_name": "Anita Bhatt",
+  "plan": "SMART",
+  "policy_number": "STH2402368",
+  "sum_insured": 1000000.0
+ },
+ "STH2402405": {
+  "age": 50,
+  "dob": "1976-04-23",
+  "first_policy_start": "2022-12-23",
+  "gender": "M",
+  "member_name": "Venkat Pillai",
+  "plan": "SMART",
+  "policy_number": "STH2402405",
+  "sum_insured": 1000000.0
+ },
+ "STH2402442": {
+  "age": 75,
+  "dob": "1951-07-25",
+  "first_policy_start": "2025-06-23",
+  "gender": "F",
+  "member_name": "Rekha Pillai",
+  "plan": "SENIOR",
+  "policy_number": "STH2402442",
+  "sum_insured": 300000.0
+ },
+ "STH2402479": {
+  "age": 36,
+  "dob": "1990-01-26",
+  "first_policy_start": "2023-11-08",
+  "gender": "M",
+  "member_name": "Mohan Joshi",
+  "plan": "FAMILY",
+  "policy_number": "STH2402479",
+  "sum_insured": 500000.0
+ },
+ "STH2402516": {
+  "age": 60,
+  "dob": "1966-08-02",
+  "first_policy_start": "2022-08-21",
+  "gender": "F",
+  "member_name": "Anita Iyer",
+  "plan": "FAMILY",
+  "policy_number": "STH2402516",
+  "sum_insured": 300000.0
+ },
+ "STH2402590": {
+  "age": 64,
+  "dob": "1962-02-07",
+  "first_policy_start": "2025-03-28",
+  "gender": "M",
+  "member_name": "Prakash Pillai",
+  "plan": "SENIOR",
+  "policy_number": "STH2402590",
+  "sum_insured": 300000.0
+ },
+ "STH2402627": {
+  "age": 43,
+  "dob": "1983-10-12",
+  "first_policy_start": "2026-09-11",
+  "gender": "M",
+  "member_name": "Naveen Menon",
+  "plan": "SMART",
+  "policy_number": "STH2402627",
+  "sum_insured": 300000.0
+ },
+ "STH2402664": {
+  "age": 71,
+  "dob": "1955-04-03",
+  "first_policy_start": "2023-01-29",
+  "gender": "M",
+  "member_name": "Arvind Kulkarni",
+  "plan": "SENIOR",
+  "policy_number": "STH2402664",
+  "sum_insured": 500000.0
+ },
+ "STH2402775": {
+  "age": 58,
+  "dob": "1968-08-22",
+  "first_policy_start": "2024-05-17",
+  "gender": "M",
+  "member_name": "Prakash Saxena",
+  "plan": "SMART",
+  "policy_number": "STH2402775",
+  "sum_insured": 500000.0
+ },
+ "STH2402812": {
+  "age": 63,
+  "dob": "1963-12-25",
+  "first_policy_start": "2026-01-27",
+  "gender": "M",
+  "member_name": "Arvind Rao",
+  "plan": "SMART",
+  "policy_number": "STH2402812",
+  "sum_insured": 300000.0
+ },
+ "STH2402849": {
+  "age": 65,
+  "dob": "1961-01-18",
+  "first_policy_start": "2026-05-01",
+  "gender": "M",
+  "member_name": "Mohan Agarwal",
+  "plan": "SENIOR",
+  "policy_number": "STH2402849",
+  "sum_insured": 500000.0
+ },
+ "STH2402886": {
+  "age": 31,
+  "dob": "1995-05-02",
+  "first_policy_start": "2024-06-15",
+  "gender": "F",
+  "member_name": "Usha Joshi",
+  "plan": "SMART",
+  "policy_number": "STH2402886",
+  "sum_insured": 500000.0
+ },
+ "STH2402923": {
+  "age": 46,
+  "dob": "1980-08-15",
+  "first_policy_start": "2025-04-30",
+  "gender": "M",
+  "member_name": "Naveen Menon",
+  "plan": "SMART",
+  "policy_number": "STH2402923",
+  "sum_insured": 300000.0
+ },
+ "STH2402960": {
+  "age": 39,
+  "dob": "1987-01-14",
+  "first_policy_start": "2026-08-02",
+  "gender": "F",
+  "member_name": "Anita Das",
+  "plan": "FAMILY",
+  "policy_number": "STH2402960",
+  "sum_insured": 300000.0
+ },
+ "STH2403182": {
+  "age": 26,
+  "dob": "2000-10-21",
+  "first_policy_start": "2023-12-05",
+  "gender": "M",
+  "member_name": "Dinesh Naidu",
+  "plan": "SMART",
+  "policy_number": "STH2403182",
+  "sum_insured": 500000.0
+ },
+ "STH2403219": {
+  "age": 70,
+  "dob": "1956-02-14",
+  "first_policy_start": "2022-07-27",
+  "gender": "M",
+  "member_name": "Venkat Iyer",
+  "plan": "SENIOR",
+  "policy_number": "STH2403219",
+  "sum_insured": 300000.0
+ },
+ "STH2403293": {
+  "age": 58,
+  "dob": "1968-12-11",
+  "first_policy_start": "2023-06-11",
+  "gender": "M",
+  "member_name": "Prakash Agarwal",
+  "plan": "SMART",
+  "policy_number": "STH2403293",
+  "sum_insured": 1000000.0
+ }
+}

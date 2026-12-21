@@ -58,6 +58,7 @@ class Pipeline:
         self._threads: list[threading.Thread] = []
         self._stop = threading.Event()
         self._queued: set[str] = set()
+        self._ocr_seconds: dict[str, float] = {}
         self._qlock = threading.Lock()
         self.on_decided: Callable[[str], None] | None = None   # hook: auto-push to core etc.
 
@@ -188,6 +189,7 @@ class Pipeline:
                 bad_files.append({"file": f["name"], "error": f"{type(e).__name__}: {e}"})
                 quality.append({"type": "unreadable_file", "detail": f"{f['name']}: {e}"})
                 self.store.audit(claim_id, "system", "system", "file_unreadable", {"file": f["name"], "error": str(e)})
+        self._ocr_seconds[claim_id] = sum(p.ocr_seconds for p in pages)
         self.store.add_step(claim_id, run, "ingest_ocr", "ok", t0, (time.perf_counter() - w0) * 1000, 0.0,
                             json.dumps({"files": len(files), "pages": len(pages), "bad": len(bad_files)}))
         self.store.upsert_claim(claim_id, files_done=len(files))
@@ -324,7 +326,7 @@ class Pipeline:
         }
         explanation = explain({**adj_dict, "reasons": reasons, "decision": decision, "payable": payable}, flags, self.llm, adj_ctx and adj_ctx["plan"], use)
         # ---- cost model (INR): compute + LLM tokens; OCR/rules are local
-        cpu_s = max(0.0, time.process_time() - cpu0)
+        cpu_s = max(0.0, time.process_time() - cpu0) + self._ocr_seconds.get(claim_id, 0.0)   # + OCR time (also when served from cache)
         llm_inr = (use.input_tokens * LLM_PRICE_USD_PER_M["input"] + use.output_tokens * LLM_PRICE_USD_PER_M["output"]) / 1e6 * self.s.inr_per_usd
         cost = round(cpu_s * self.s.compute_inr_per_cpu_second + llm_inr, 4)
         result = {
