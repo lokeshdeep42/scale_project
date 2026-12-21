@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starr Claims Copilot - Officer Workbench</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">&#9733;</span> Claims Copilot <small>officer workbench</small></div>
+  <nav>
+    <a href="#/queue" data-nav="queue">Queue</a>
+    <a href="#/upload" data-nav="upload">New claim</a>
+    <a href="#/metrics" data-nav="metrics">Turnaround</a>
+    <a href="#/audit" data-nav="audit">Audit log</a>
+  </nav>
+  <div class="who"><label>Officer <input id="officer" placeholder="your name" maxlength="80"></label></div>
+</header>
+<main id="view"></main>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
