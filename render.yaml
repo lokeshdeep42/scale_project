@@ -1,0 +1,29 @@
+# Render blueprint (native Python runtime - no Docker).  Needs >= 1 GB RAM: OCR models are loaded in-process.
+services:
+  - type: web
+    name: starr-claims-copilot
+    runtime: python
+    plan: standard            # 2 GB RAM; "starter" (512 MB) is too small for the OCR models
+    region: singapore         # nearest to India among Render regions; production target is AWS ap-south-1 (see docs/DEPLOY.md)
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -m uvicorn copilot.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ENABLE_EVAL_HOOK
+        value: "1"
+      - key: CORE_URL
+        value: https://d1zpa9eaxy19y4.cloudfront.net/core
+      - key: CORE_USER
+        sync: false           # set in the dashboard, never in git
+      - key: CORE_PASSWORD
+        sync: false
+      - key: COPILOT_WORKERS
+        value: "2"
+      - key: COPILOT_DATA_DIR
+        value: /var/data
+    disk:
+      name: copilot-data
+      mountPath: /var/data
+      sizeGB: 5
