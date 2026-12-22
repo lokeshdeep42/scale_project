@@ -20,6 +20,29 @@ page images, OCR cache). One worker thread processes a claim in about 15 s; `COP
 
 Render: `render.yaml` in the repo root is a blueprint (native Python runtime). Set `CORE_USER` / `CORE_PASSWORD` in the dashboard.
 
+## Oracle Cloud Always Free (free, Mumbai region)
+
+Script: `scripts/deploy/oracle_setup.sh` (Ubuntu 22.04/24.04, ARM or x86). It installs Python deps and Caddy, creates a `starr`
+service user, writes secrets to `/etc/starr-copilot.env` (mode 640, never in git), runs the app under systemd on `127.0.0.1:8000`,
+fronts it with Caddy (HTTPS when `DOMAIN` is set), and opens 80/443 in the host firewall. Re-running is safe.
+
+1. Create an Always Free instance in `ap-mumbai-1` (or `ap-hyderabad-1`): shape `VM.Standard.A1.Flex`, 2-4 OCPU, 12-24 GB RAM,
+   Ubuntu image, your SSH key. (The 1 GB x86 `E2.1.Micro` shape is too small for the OCR models.)
+2. In the console add ingress rules to the VCN security list: TCP 80 and 443 from `0.0.0.0/0` (cannot be done from inside the VM).
+3. Optional HTTPS: create a free hostname at duckdns.org pointing at the VM's public IP.
+4. On the VM:
+
+```bash
+git clone https://github.com/lokeshdeep42/scale_project && cd scale_project
+sudo DOMAIN=<name>.duckdns.org bash scripts/deploy/oracle_setup.sh   # omit DOMAIN for plain HTTP
+```
+
+   It prompts silently for the SOAP core username and password and prints a generated workbench token once.
+5. Verify: `curl https://<host>/healthz`, then the hook call from the Verify section above.
+6. Later: `sudo bash /opt/starr-copilot/scripts/deploy/oracle_setup.sh update` pulls `main` and restarts.
+
+Logs: `journalctl -u starr-copilot -f`. The hook stays unauthenticated by design; the workbench API needs the bearer token.
+
 ## Verify
 
 ```bash
