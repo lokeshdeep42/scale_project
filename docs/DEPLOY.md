@@ -43,6 +43,21 @@ sudo DOMAIN=<name>.duckdns.org bash scripts/deploy/oracle_setup.sh   # omit DOMA
 
 Logs: `journalctl -u starr-copilot -f`. The hook stays unauthenticated by design; the workbench API needs the bearer token.
 
+## Hugging Face Spaces (free, demo environment)
+
+Files: `deploy/huggingface/Dockerfile` and `deploy/huggingface/README.md` (the Space card). The Space repo contains only those two
+files; the Dockerfile clones this public repository at build time, so no credentials or code are copied by hand. (A Dockerfile is
+used here only because Spaces require one; it is not the on-prem Docker Compose bonus.)
+
+1. Create a Space: SDK **Docker**, hardware **CPU basic (free, 16 GB)**, visibility Public.
+2. Add the two files at the Space repo root (web editor: Files > Add file > Create a new file), with `README.md` and `Dockerfile` content from `deploy/huggingface/`.
+3. Space Settings > Variables and secrets: add secrets `CORE_USER` and `CORE_PASSWORD`. Optional variable `PUBLIC_BASE_URL=https://<owner>-<space>.hf.space` pins the origin used in the hook's `status_url`.
+4. Wait for the build, then `curl https://<owner>-<space>.hf.space/healthz`.
+
+Limits: the disk is ephemeral (database and audit log reset on rebuild or restart), the Space sleeps after inactivity (open it before the
+test window), and the region is US/EU, so this is a demo environment, not the data-residency target. To deploy a new commit use
+Settings > Factory rebuild.
+
 ## Verify
 
 ```bash

@@ -141,6 +141,8 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
             host = request.headers.get("x-forwarded-host")
             if proto and host:
                 base = f"{proto.split(',')[0].strip()}://{host.split(',')[0].strip()}"
+            # Platforms that do not forward the public host (or rewrite it) can pin the externally visible origin.
+            base = (os.environ.get("PUBLIC_BASE_URL") or base).rstrip("/")
             return {"status_url": f"{base}/api/eval/claims/{body.claim_id}"}
 
         @app.get("/api/eval/claims/{claim_id}")
