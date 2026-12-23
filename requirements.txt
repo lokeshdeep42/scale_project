@@ -10,5 +10,6 @@ numpy>=1.26
 rapidocr-onnxruntime>=1.3
 rapidfuzz>=3.6
 pytest>=8.0
+httpx>=0.27  # FastAPI TestClient (tests only)
 # optional: LLM features via Amazon Bedrock (Mumbai)
 # boto3>=1.34

@@ -1,7 +1,8 @@
 [project]
 name = "starr-claims-copilot"
 version = "1.0.0"
-requires-python = ">=3.11"
+# rapidocr-onnxruntime publishes no wheels for 3.13 yet
+requires-python = ">=3.11,<3.13"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
