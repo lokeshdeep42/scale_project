@@ -41,5 +41,5 @@ Honest caveats:
   anomalies listed above, plus waiting-period rejections that read correctly against the wording.
 - Gold has no waiting-period reject case and no Family-plan cataract case; those paths are covered by unit tests, not by gold.
 - `approve` vs `partial` when only non-payables are removed is a threshold (`APPROVE_TOLERANCE`, 5%) inferred from two gold points
-  (1.5% -> approve, 9.1% -> partial). It is the one parameter we would ask Starr to confirm.
+  (CLM001: 650 of 51,950 = 1.3% -> approve; CLM002: 3,000 of 32,900 = 9.1% -> partial). It is the one parameter we would ask Starr to confirm.
 - Handwritten prescriptions are read less reliably; they only feed name checks, with a looser threshold, and never amounts.

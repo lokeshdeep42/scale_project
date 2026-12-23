@@ -41,7 +41,7 @@ class Settings:
     core_auto_push: bool = field(default_factory=lambda: _flag("CORE_AUTO_PUSH"))
 
     # --- extraction -----------------------------------------------------------
-    # ocr engine: "rapidocr" (local, no data leaves the box) | "claude" (vision LLM, India-region endpoint)
+    # ocr engine: "rapidocr" (local, no data leaves the box). A vision-LLM engine is planned, not implemented.
     ocr_engine: str = field(default_factory=lambda: os.environ.get("OCR_ENGINE", "rapidocr"))
     ocr_dpi: int = field(default_factory=lambda: int(os.environ.get("OCR_DPI", "170")))
 

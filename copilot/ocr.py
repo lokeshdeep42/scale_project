@@ -2,7 +2,8 @@
 
 Engines (``OCR_ENGINE``):
   rapidocr  local ONNX models.  Default.  No page image ever leaves the deployment -> simplest residency story.
-  claude    vision LLM via an India-region endpoint (see llm.py).  Optional second opinion for low-confidence pages.
+  (planned) a vision-LLM second opinion for low-confidence pages via an India-region endpoint; not implemented,
+            any other value raises.
 
 OCR output is cached on disk keyed by (file sha256, engine, dpi): re-runs, retries and evals are free and
 deterministic.  Every recognised line keeps its pixel bounding box in the coordinate system of the rendered
