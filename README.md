@@ -6,7 +6,7 @@ number links to its source page**, and pushes the officer's decision to the lega
 
 - Plan, architecture, data residency, pilot and risks: [docs/M1_DISCOVERY_ARCHITECTURE_ROLLOUT.md](docs/M1_DISCOVERY_ARCHITECTURE_ROLLOUT.md)
 - Architecture, data model, trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
-- Change request (new claim type + new co-pay rule): pending, see [Feature status](#feature-status); history in [CHANGELOG.md](CHANGELOG.md)
+- Change request M7 (day-care claims + non-network co-pay, from 1 Jan 2027): [docs/CHANGE_REQUEST.md](docs/CHANGE_REQUEST.md); history in [CHANGELOG.md](CHANGELOG.md)
 - Evals: [docs/EVALS.md](docs/EVALS.md) · Deployment: [docs/DEPLOY.md](docs/DEPLOY.md)
 
 ## Design in one paragraph
@@ -66,7 +66,7 @@ log with every approve, override, correction and push.
 | M4 fraud: duplicate bills, impossible dates, total mismatch, name/age mismatch | Done | `copilot/fraud.py` |
 | M5 workbench: queue, source-page links, approve/override with reason, turnaround metrics | Done | `web/`, `copilot/api.py` |
 | M6 SOAP adapter: sessions, retries, idempotency, push and reconcile | Done, verified against the live sandbox | `copilot/core_soap.py`, `integration.py` |
-| M7 change request | **Pending**: the details are not yet published in the portal. Rules plug in through the policy overlay | `copilot/policy.py` |
+| M7 change request: day-care claims, non-network co-pay, rules versioned by admission date | Done, with unit tests, 8 new eval cases and a rollout plan | [docs/CHANGE_REQUEST.md](docs/CHANGE_REQUEST.md), `data/policy_overlay.json`, `copilot/rules.py` |
 | G1 reproducible evals | Done | `evals/`, [docs/EVALS.md](docs/EVALS.md) |
 | G2 audit trail | Done, hash-chained with a verify endpoint | `copilot/store.py`, `GET /api/audit/verify` |
 | Bonus: officer chat grounded on one claim | Done (retrieval and templates; LLM optional) | `POST /api/claims/{id}/chat` |
@@ -85,18 +85,40 @@ GET <status_url>
 -> {"status": "queued|processing|ready|failed",
     "result": {"decision": "approve|partial|reject|query", "payable_amount": 0,
                "fields": {"patient_name", "admission_date", "discharge_date", "diagnosis", "total_billed"},
-               "fraud_flags": ["duplicate_bill|impossible_dates|total_mismatch|name_age_mismatch"]}}
+               "fraud_flags": ["duplicate_bill|impossible_dates|total_mismatch|name_age_mismatch"],
+               "claim_type": "inpatient|daycare"}}
 ```
 
 Files are downloaded server-side (public addresses only; redirects re-checked; size/time bounded). The hook is only mounted when
-`ENABLE_EVAL_HOOK=1`. Re-posting the same claim with the same bytes is a no-op.
+`ENABLE_EVAL_HOOK=1`. Re-posting the same claim with the same bytes and the same `network` flag is a no-op. `network` says
+whether the hospital is in Starr's network (non-network claims admitted from 1 Jan 2027 carry a 15% co-pay). `claim_type` was
+added by the M7 change request; the rest of the contract is unchanged.
 
 ## Tests and evals
 
 ```bash
 python -m pytest                                         # unit + integration tests
 python evals/run_evals.py --pack <unzipped claims pack>  # reproducible evals -> evals/out/<tag>/report.{json,md}
+python evals/run_evals.py --pack evals/cr_pack --tag cr  # the 8 change-request cases (in the repo)
 ```
+
+### Change request (M7) evals: before and after
+
+8 new cases of our own (day-care, non-network, both together, the cut-off day and two pre-2027 controls), run through the
+full pipeline (OCR, extraction, core lookup, fraud checks, rules). "Before" is the previous release on the same files.
+
+| Eval set | Metric | Before | After |
+|---|---|---|---|
+| CR cases (8) | decision accuracy | 0.25 | **1.0** |
+| | decision and amount both right | 2/8 | **8/8** |
+| | `claim_type` right | not reported | **8/8** |
+| | payable mean abs. error | INR 4,025 | **INR 0** |
+| | false `impossible_dates` flags | 6 | **0** |
+| Original pack, 20 gold claims | decision accuracy / amounts within INR 1 / field F1 | 1.0 / 1.0 / 1.0 | **1.0 / 1.0 / 1.0**; all 60 claims: same decision, amount and fraud flags as before |
+
+Before the change, every 2027 claim was flagged `impossible_dates` (a date after the processing date) and sent to an officer
+with the 2026 amount; the two 2026 controls were already right. Per-case detail: [docs/CHANGE_REQUEST.md](docs/CHANGE_REQUEST.md);
+reports in `evals/results/`.
 
 ## AI usage log
 
@@ -108,6 +130,7 @@ python evals/run_evals.py --pack <unzipped claims pack>  # reproducible evals ->
 | 21 Dec | Debugging eval misses: amount separators, per-line rounding, lab-name split, bill-number normalisation | Fixes rechecked by rerunning the tests and the gold-set evals |
 | 22 Dec | Deployment scripts: Oracle Cloud provisioning, Hugging Face Spaces Dockerfile | Syntax checks; the live deployment is still open |
 | 23 Dec | Install fixes (Python pin, test dependency), `.env.example`, README sections, a first draft of ARCHITECTURE.md | Full test suite on Python 3.12 with the claims pack; the app started from `.env.example`; architecture claims checked against the code |
+| 24 Dec | M7 change request: versioned rules, day-care and network co-pay in the engine, officer network control, the 8 eval documents and their generator, CHANGE_REQUEST.md; an Oracle Cloud launcher script | Expected amounts worked out by hand from the wordings before running; unit + end-to-end tests; before/after evals; full 60-claim regression against the gold set |
 
 **Where AI is deliberately not used in the product:** payable amounts, decisions, fraud flags, eligibility and waiting periods
 come from deterministic, tested code. The optional LLM may only label unknown bill lines, point at clauses, phrase

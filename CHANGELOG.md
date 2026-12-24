@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.0 - M7 change request: day-care claims, non-network co-pay (shipped 2026-12-24)
+
+**Why:** Starr Health approved two rule changes for the 2027 policy year, for claims admitted on or after 1 Jan 2027.
+Details, rollout and eval numbers: [docs/CHANGE_REQUEST.md](docs/CHANGE_REQUEST.md).
+
+- Rules are versioned by admission date: `data/policy_overlay.json` now holds rule versions with an `effective_from` date
+  (`2027.1` from 2027-01-01); `policy.RuleBook` picks the version per claim. Admissions before the cut-off keep the 2026 rules.
+- New claim type: day-care (discharge summary says "day care" / "day-care", or same-day admission and discharge). Room-rent
+  cap and proportionate deduction do not apply; non-payables, waiting periods, cataract sub-limit and co-pay still do.
+  Claim type shown in the workbench (claim page and queue) and in the decision reason (clause `CR27.1`).
+- New co-pay: 15% for a non-network hospital, after all other deductions, added to any age co-pay, total capped at 30%
+  (clause `CR27.2`). Uses the hook's `network` flag; workbench uploads look the hospital up in `data/network_hospitals.json`,
+  and the officer sets the status when unknown (`POST /api/claims/{id}/network`, audited, recomputes without OCR). Unknown
+  status on a 2027 claim holds it as `query`.
+- Test hook result: added `"claim_type": "inpatient" | "daycare"`. Nothing else in the hook changed.
+- Fix: the hook's `network: false` was read as "skip the core system"; the core is now always consulted.
+- Fix: a date after the processing date is now a `future_date` quality note, not an `impossible_dates` fraud flag (2027 claims
+  arrive before the server's calendar reaches 2027).
+- Store: additive migration adds `claims.network_source` and `claims.rules_version` (nullable; no rows rewritten).
+- Tests: `tests/test_change_request.py` (12 unit tests incl. the 1 Jan 2027 cut-off), `tests/test_change_request_e2e.py`
+  (OCR + API). Evals: 8 new cases (`evals/cr_pack`, `evals/gold/gold_cr.json`), before/after in the README.
+
 ## 1.0.0 - baseline (2026-12-21)
 
 - Ingestion: multi-file upload, page classification (bill / discharge / prescription / id / other), field extraction with source boxes, async queue with retries and progress
