@@ -108,13 +108,16 @@ def detect(docs: list[DocResult], extraction: dict, core: dict | None, store, cl
         else:
             continue
         break
+    # A date after the processing date is shown to the officer but is not a fraud flag: claims for the 2027 policy year can
+    # reach us before the server's calendar does (test traffic, pre-dated scans), and "impossible" is reserved for dates
+    # that contradict each other.
     for a, da, fa in adm:
         if a > today:
-            problems.append((f"Admission date {a.isoformat()} is in the future", [_src(fa)]))
+            quality.append({"type": "future_date", "detail": f"Admission date {a.isoformat()} is after the processing date {today.isoformat()}"})
             break
     for d_, dd, fd in dis:
         if d_ > today:
-            problems.append((f"Discharge date {d_.isoformat()} is in the future", [_src(fd)]))
+            quality.append({"type": "future_date", "detail": f"Discharge date {d_.isoformat()} is after the processing date {today.isoformat()}"})
             break
     for bd, db, fb in bdt:
         for a, da, fa in adm:

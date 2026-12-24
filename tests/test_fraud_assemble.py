@@ -49,8 +49,11 @@ def test_total_mismatch(tmp_path):
 def test_impossible_dates(tmp_path):
     r = run([bill(adm="2026-10-05", dis="2026-10-03"), discharge(adm="2026-10-05", dis="2026-10-03")], Store(tmp_path / "a.db"))
     assert "impossible_dates" in flags(r)
+    # a date after the processing date is shown to the officer, not flagged as fraud (2027 policy-year claims can arrive
+    # before the server's calendar reaches 2027)
     r2 = run([bill(adm="2027-01-01", dis="2027-01-03"), discharge(adm="2027-01-01", dis="2027-01-03")], Store(tmp_path / "b.db"))
-    assert "impossible_dates" in flags(r2)      # future dates
+    assert "impossible_dates" not in flags(r2)
+    assert any(q["type"] == "future_date" for q in r2["quality"])
 
 
 def test_name_and_age_mismatch(tmp_path):
