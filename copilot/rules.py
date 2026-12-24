@@ -10,8 +10,12 @@ Order of operations (mirrors the wording, section 4 -> 6):
   2. line routing     non-payable (5.1) / proportionate (4.2) / full
   3. room rent        limit per day (4.1), proportionate factor (4.2)
   4. sub-limits       claim-type sub-limits (4.3 and overlay)
-  5. co-pay           after all deductions and sub-limits (6.1 + overlay)
+  5. co-pay           after all deductions and sub-limits (6.1 + overlay); several co-pays add up, capped
   6. sum insured cap  (1.3)
+
+Which rules apply is decided by the plan's rule version (``policy.RuleBook``, chosen by admission date):
+from version 2027.1 a claim is *day-care* or *inpatient*, day-care claims skip the room-rent cap and its
+proportionate deduction, and a non-network hospital adds a co-pay (total co-pay capped).
 """
 from __future__ import annotations
 
@@ -61,7 +65,9 @@ class ClaimFacts:
     room_text: str = ""
     room_rate_per_day: float | None = None
     room_days: int | None = None
-    claim_type: str | None = None   # None -> inferred
+    claim_type: str | None = None   # procedure type (cataract / overlay types / inpatient); None -> inferred
+    network: bool | None = True     # hospital in Starr's network; None = unknown (officer to set)
+    care_note: str = ""             # discharge-summary line that states the admission type ("Day care procedure")
 
 
 @dataclass
@@ -116,15 +122,20 @@ class Adjudication:
     steps: list[Step]
     reasons: list[str]
     clauses: list[str]
-    claim_type: str
+    claim_type: str                     # inpatient | daycare  (what the hook and the workbench show)
     needs_review: list[str] = field(default_factory=list)
     citations: list[dict] = field(default_factory=list)
+    procedure_type: str = "inpatient"   # cataract | overlay claim type | inpatient  (drives sub-limits)
+    rules_version: str = ""
+    network: bool | None = True
+    open_items: list[str] = field(default_factory=list)   # facts the officer must settle before paying
 
     def to_dict(self) -> dict:
         return {"decision": self.decision, "billed": float(self.billed), "payable": self.payable,
                 "lines": [l.to_dict() for l in self.lines], "steps": [s.to_dict() for s in self.steps],
                 "reasons": self.reasons, "clauses": self.clauses, "claim_type": self.claim_type,
-                "needs_review": self.needs_review, "citations": self.citations}
+                "procedure_type": self.procedure_type, "rules_version": self.rules_version, "network": self.network,
+                "needs_review": self.needs_review, "open_items": self.open_items, "citations": self.citations}
 
 
 # ----------------------------------------------------------------------------- helpers
@@ -218,17 +229,32 @@ def infer_claim_type(facts: ClaimFacts, plan: PlanRules) -> str:
     return "inpatient"
 
 
+def care_type(facts: ClaimFacts, plan: PlanRules) -> tuple[str, str]:
+    """('daycare' | 'inpatient', why).  Only rule versions that define day-care claims have them."""
+    dc = plan.daycare
+    if dc is None:
+        return "inpatient", ""
+    note = _norm(facts.care_note)
+    if note and any(_norm(m) in note for m in dc.markers):
+        return "daycare", f"discharge summary says \"{facts.care_note.strip()}\""
+    if dc.same_day and facts.admission_date and facts.discharge_date and facts.admission_date == facts.discharge_date:
+        return "daycare", "admitted and discharged on the same date"
+    return "inpatient", ""
+
+
 # ----------------------------------------------------------------------------- engine
 
 def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_tolerance: float = 0.05) -> Adjudication:
-    claim_type = infer_claim_type(facts, plan)
+    claim_type = infer_claim_type(facts, plan)          # procedure type: drives sub-limits / waiting periods
     ct = plan.claim_types.get(claim_type)
+    care, care_why = care_type(facts, plan)             # inpatient | daycare: drives the room-rent rules
     billed = _q(sum((D(str(l.amount)) for l in facts.lines), D(0)))
     steps: list[Step] = []
     reasons: list[str] = []
     clauses: list[str] = []
     citations: list[dict] = []
     needs_review: list[str] = []
+    open_items: list[str] = []
 
     def cite(cid: str) -> None:
         if cid not in clauses:
@@ -287,6 +313,10 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
 
     factor = D(1)
     room_applies = ct.room_rent_limit_applies if ct else True
+    daycare_free_room = care == "daycare" and plan.daycare is not None and not plan.daycare.room_rent_limit_applies
+    if daycare_free_room:
+        room_applies = False
+        cite(plan.daycare.clause)
     if rate and D(str(rate)) > D(str(limit_day)) and room_applies:
         factor = D(str(limit_day)) / D(str(rate))
     gross = billed
@@ -304,6 +334,9 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
                             f"({'ICU' if is_icu else 'normal room'} limit)")
                 r.clauses = ["4.1"]
                 cite("4.1")
+            elif daycare_free_room:
+                r.reason = f"Day-care claim: room-rent limit not applied (clause {plan.daycare.clause})"
+                r.clauses = [plan.daycare.clause]
             else:
                 r.reason = "Within room rent limit"
                 r.clauses = ["4.1"]
@@ -314,6 +347,9 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
                             f"exceeded the limit")
                 r.clauses = ["4.2"]
                 cite("4.2")
+            elif daycare_free_room:
+                r.reason = f"Payable in full (day-care claim: no proportionate deduction, clause {plan.daycare.clause})"
+                r.clauses = [plan.daycare.clause]
             else:
                 r.reason = "Payable in full (room rent within limit)"
                 r.clauses = ["2.1"]
@@ -362,15 +398,36 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
         cite(ct.clause)
 
     # ---------------------------------------------------------------- 5. co-pay
+    # Applicable co-pays add up (age 20% + non-network 15% = 35%) and the total is capped where the rules set a cap;
+    # applied once, after every other deduction.
     age = age_at(member.dob, facts.admission_date, member.age)
+    applied = []
     for rule in plan.copay_rules:
+        if rule.network is not None:
+            if facts.network is None:
+                open_items.append(f"Hospital network status unknown: {rule.label.lower()} {rule.pct:g}% (clause {rule.clause}) "
+                                  f"not applied until an officer sets it")
+                continue
+            if facts.network != rule.network:
+                continue
         if rule.applies(age, claim_type):
-            before = total
-            total = total * (D(1) - D(str(rule.pct)) / D(100))
-            steps.append(Step("co_pay", f"{rule.label} {rule.pct:g}%" + (f" (age {age} at admission)" if rule.min_age else ""),
-                              before, total, [rule.clause], plan.clause(rule.clause).text if plan.clause(rule.clause) else ""))
-            reasons.append(f"{rule.label} {rule.pct:g}% (clause {rule.clause})")
-            cite(rule.clause)
+            applied.append(rule)
+    if applied:
+        pct_sum = sum((D(str(r.pct)) for r in applied), D(0))
+        pct = min(pct_sum, D(str(plan.copay_cap_pct))) if plan.copay_cap_pct is not None else pct_sum
+        parts = [f"{r.label} {r.pct:g}%" + (f" (age {age} at admission)" if r.min_age else "") for r in applied]
+        desc = " + ".join(parts)
+        if pct < pct_sum:
+            desc += f" = {float(pct_sum):g}%, capped at {float(pct):g}% in total"
+        before = total
+        total = total * (D(1) - pct / D(100))
+        cids = [r.clause for r in applied]
+        steps.append(Step("co_pay", desc, before, total, cids, plan.clause(cids[0]).text if plan.clause(cids[0]) else ""))
+        for r in applied:
+            reasons.append(f"{r.label} {r.pct:g}% (clause {r.clause})")
+            cite(r.clause)
+        if pct < pct_sum:
+            reasons.append(f"Total co-pay {float(pct_sum):g}% capped at {float(pct):g}%")
 
     # ---------------------------------------------------------------- 6. sum insured cap
     si = D(str(member.sum_insured))
@@ -382,6 +439,14 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
         cite("1.3")
 
     # ---------------------------------------------------------------- decision
+    if care == "daycare":
+        type_line = f"Claim type: day-care ({care_why}; clause {plan.daycare.clause})"
+        if daycare_free_room:
+            type_line += ": room-rent limit and proportionate deduction not applied"
+    else:
+        type_line = "Claim type: inpatient"
+    extra = dict(procedure_type=claim_type, rules_version=plan.rules_version, network=facts.network, open_items=open_items)
+
     cite("5.1") if np_total else None
     if reject_reason:
         cite(reject_clause or "5.2")
@@ -391,7 +456,7 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
             r.payable = D(0)
             r.reason = f"Not payable: {reject_reason}"
             r.clauses = [reject_clause or "5.2"]
-        return Adjudication("reject", billed, 0, results, steps, [reject_reason], clauses, claim_type, needs_review, citations)
+        return Adjudication("reject", billed, 0, results, steps, [reject_reason, type_line], clauses, care, needs_review, citations, **extra)
 
     payable = int(total.quantize(D(1), rounding=ROUND_HALF_UP))
     # scale per-line payables to the final figure when a sub-limit / co-pay moved it (keeps lines additive)
@@ -414,4 +479,5 @@ def adjudicate(facts: ClaimFacts, member: Member, plan: PlanRules, *, approve_to
         decision = "partial"
     if not reasons:
         reasons.append("Payable as per policy")
-    return Adjudication(decision, billed, payable, results, steps, reasons, clauses, claim_type, needs_review, citations)
+    reasons.append(type_line)
+    return Adjudication(decision, billed, payable, results, steps, reasons, clauses, care, needs_review, citations, **extra)
