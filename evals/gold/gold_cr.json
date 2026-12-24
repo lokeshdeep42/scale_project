@@ -1,0 +1,140 @@
+[
+ {
+  "claim_id": "CR001",
+  "decision": "approve",
+  "payable_amount": 38000,
+  "reason": "Day-care: room-rent limit not applied; non-payables removed (5.1)",
+  "policy_clauses": [
+   "4.3",
+   "5.1",
+   "CR27.1"
+  ],
+  "patient_name": "Dinesh Naidu",
+  "admission_date": "2027-01-12",
+  "discharge_date": "2027-01-12",
+  "diagnosis": "Cataract",
+  "total_billed": 38500,
+  "claim_type": "daycare",
+  "network": true
+ },
+ {
+  "claim_id": "CR002",
+  "decision": "partial",
+  "payable_amount": 28900,
+  "reason": "Non-payables removed (5.1); non-network co-pay 15%",
+  "policy_clauses": [
+   "5.1",
+   "CR27.2"
+  ],
+  "patient_name": "Anita Menon",
+  "admission_date": "2027-01-05",
+  "discharge_date": "2027-01-08",
+  "diagnosis": "Pneumonia",
+  "total_billed": 34300,
+  "claim_type": "inpatient",
+  "network": false
+ },
+ {
+  "claim_id": "CR003",
+  "decision": "partial",
+  "payable_amount": 33600,
+  "reason": "Non-payables removed (5.1); co-pay 20% + non-network 15% capped at 30%",
+  "policy_clauses": [
+   "5.1",
+   "6.1",
+   "CR27.2"
+  ],
+  "patient_name": "Venkat Iyer",
+  "admission_date": "2027-01-10",
+  "discharge_date": "2027-01-14",
+  "diagnosis": "Pneumonia",
+  "total_billed": 48800,
+  "claim_type": "inpatient",
+  "network": false
+ },
+ {
+  "claim_id": "CR004",
+  "decision": "partial",
+  "payable_amount": 15000,
+  "reason": "Day-care: room-rent limit not applied; co-pay 10% + non-network 15%",
+  "policy_clauses": [
+   "6.1",
+   "CR27.1",
+   "CR27.2"
+  ],
+  "patient_name": "Sunita Pillai",
+  "admission_date": "2027-01-20",
+  "discharge_date": "2027-01-20",
+  "diagnosis": "Chronic kidney disease",
+  "total_billed": 20000,
+  "claim_type": "daycare",
+  "network": false
+ },
+ {
+  "claim_id": "CR005",
+  "decision": "partial",
+  "payable_amount": 21000,
+  "reason": "Day-care: cataract sub-limit INR 30,000 (4.3); co-pay 20% + non-network 15% capped at 30%",
+  "policy_clauses": [
+   "4.3",
+   "6.1",
+   "CR27.1",
+   "CR27.2"
+  ],
+  "patient_name": "Arvind Kulkarni",
+  "admission_date": "2027-01-18",
+  "discharge_date": "2027-01-18",
+  "diagnosis": "Cataract",
+  "total_billed": 50000,
+  "claim_type": "daycare",
+  "network": false
+ },
+ {
+  "claim_id": "CR006",
+  "decision": "partial",
+  "payable_amount": 22000,
+  "reason": "Admitted before 1 Jan 2027: room-rent limit and proportionate deduction apply (4.1, 4.2); no network co-pay",
+  "policy_clauses": [
+   "4.1",
+   "4.2",
+   "4.3"
+  ],
+  "patient_name": "Mohan Joshi",
+  "admission_date": "2026-12-15",
+  "discharge_date": "2026-12-15",
+  "diagnosis": "Cataract",
+  "total_billed": 31000,
+  "claim_type": "inpatient",
+  "network": false
+ },
+ {
+  "claim_id": "CR007",
+  "decision": "partial",
+  "payable_amount": 17000,
+  "reason": "Non-network co-pay 15%",
+  "policy_clauses": [
+   "CR27.2"
+  ],
+  "patient_name": "Dinesh Naidu",
+  "admission_date": "2027-01-01",
+  "discharge_date": "2027-01-03",
+  "diagnosis": "Typhoid fever",
+  "total_billed": 20000,
+  "claim_type": "inpatient",
+  "network": false
+ },
+ {
+  "claim_id": "CR008",
+  "decision": "approve",
+  "payable_amount": 18000,
+  "reason": "Admitted before 1 Jan 2027: payable as per policy; no network co-pay",
+  "policy_clauses": [],
+  "patient_name": "Dinesh Naidu",
+  "admission_date": "2026-12-20",
+  "discharge_date": "2026-12-22",
+  "diagnosis": "Typhoid fever",
+  "total_billed": 18000,
+  "claim_type": "inpatient",
+  "network": false
+ }
+]

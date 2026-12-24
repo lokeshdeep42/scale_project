@@ -1,0 +1,276 @@
+{
+ "tag": "cr_before",
+ "claims_run": 8,
+ "claims_ready": 8,
+ "gold_scored": 8,
+ "field_f1": {
+  "patient_name": 1.0,
+  "admission_date": 1.0,
+  "discharge_date": 1.0,
+  "diagnosis": 1.0,
+  "total_billed": 1.0,
+  "micro_avg": 1.0
+ },
+ "payable_amount": {
+  "mae_inr": 4025,
+  "median_abs_err_inr": 3000.0,
+  "within_1_inr": 0.25,
+  "within_1_pct": 0.25
+ },
+ "decision_accuracy": 0.25,
+ "decision_confusion": {
+  "approve->approve": 1,
+  "approve->query": 1,
+  "partial->partial": 1,
+  "partial->query": 5
+ },
+ "fraud_flags_gold": {
+  "precision": 0.0,
+  "recall": null,
+  "mismatches": [
+   {
+    "claim_id": "CR001",
+    "expected": [],
+    "got": [
+     "impossible_dates"
+    ]
+   },
+   {
+    "claim_id": "CR002",
+    "expected": [],
+    "got": [
+     "impossible_dates"
+    ]
+   },
+   {
+    "claim_id": "CR003",
+    "expected": [],
+    "got": [
+     "impossible_dates"
+    ]
+   },
+   {
+    "claim_id": "CR004",
+    "expected": [],
+    "got": [
+     "impossible_dates"
+    ]
+   },
+   {
+    "claim_id": "CR005",
+    "expected": [],
+    "got": [
+     "impossible_dates"
+    ]
+   },
+   {
+    "claim_id": "CR007",
+    "expected": [],
+    "got": [
+     "impossible_dates"
+    ]
+   }
+  ]
+ },
+ "fraud_flags_all_claims": {
+  "impossible_dates": 6
+ },
+ "cost_inr_per_claim": {
+  "mean": 0.0455,
+  "max": 0.0664
+ },
+ "latency_ms_per_step": {
+  "ingest_ocr": {
+   "mean": 37880.2,
+   "p50": 34006.8,
+   "p90": 51119.4,
+   "n": 8
+  },
+  "classify_extract": {
+   "mean": 22.3,
+   "p50": 18.1,
+   "p90": 32.7,
+   "n": 8
+  },
+  "core_policy": {
+   "mean": 0.1,
+   "p50": 0.1,
+   "p90": 0.2,
+   "n": 8
+  },
+  "fraud_checks": {
+   "mean": 2.7,
+   "p50": 0.2,
+   "p90": 8.6,
+   "n": 8
+  },
+  "adjudicate": {
+   "mean": 26.5,
+   "p50": 0.4,
+   "p90": 66.1,
+   "n": 8
+  },
+  "finalize": {
+   "mean": 4.1,
+   "p50": 1.0,
+   "p90": 9.6,
+   "n": 8
+  }
+ },
+ "end_to_end_s": {
+  "mean": 37.95,
+  "p50": 34.05,
+  "p90": 51.24
+ },
+ "total_wall_s": 312.0,
+ "per_claim": [
+  {
+   "claim_id": "CR001",
+   "decision": "query",
+   "payable": 22000,
+   "flags": [
+    "impossible_dates"
+   ],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2027-01-12",
+    "discharge_date": "2027-01-12",
+    "diagnosis": "Cataract",
+    "total_billed": 38500.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 38000
+   }
+  },
+  {
+   "claim_id": "CR002",
+   "decision": "query",
+   "payable": 34000,
+   "flags": [
+    "impossible_dates"
+   ],
+   "fields": {
+    "patient_name": "Anita Menon",
+    "admission_date": "2027-01-05",
+    "discharge_date": "2027-01-08",
+    "diagnosis": "Pneumonia",
+    "total_billed": 34300.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 28900
+   }
+  },
+  {
+   "claim_id": "CR003",
+   "decision": "query",
+   "payable": 38400,
+   "flags": [
+    "impossible_dates"
+   ],
+   "fields": {
+    "patient_name": "Venkat Iyer",
+    "admission_date": "2027-01-10",
+    "discharge_date": "2027-01-14",
+    "diagnosis": "Pneumonia",
+    "total_billed": 48800.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 33600
+   }
+  },
+  {
+   "claim_id": "CR004",
+   "decision": "query",
+   "payable": 15300,
+   "flags": [
+    "impossible_dates"
+   ],
+   "fields": {
+    "patient_name": "Sunita Pillai",
+    "admission_date": "2027-01-20",
+    "discharge_date": "2027-01-20",
+    "diagnosis": "Chronic kidney disease",
+    "total_billed": 20000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 15000
+   }
+  },
+  {
+   "claim_id": "CR005",
+   "decision": "query",
+   "payable": 24000,
+   "flags": [
+    "impossible_dates"
+   ],
+   "fields": {
+    "patient_name": "Arvind Kulkarni",
+    "admission_date": "2027-01-18",
+    "discharge_date": "2027-01-18",
+    "diagnosis": "Cataract",
+    "total_billed": 50000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 21000
+   }
+  },
+  {
+   "claim_id": "CR006",
+   "decision": "partial",
+   "payable": 22000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Mohan Joshi",
+    "admission_date": "2026-12-15",
+    "discharge_date": "2026-12-15",
+    "diagnosis": "Cataract",
+    "total_billed": 31000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 22000
+   }
+  },
+  {
+   "claim_id": "CR007",
+   "decision": "query",
+   "payable": 20000,
+   "flags": [
+    "impossible_dates"
+   ],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2027-01-01",
+    "discharge_date": "2027-01-03",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 20000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 17000
+   }
+  },
+  {
+   "claim_id": "CR008",
+   "decision": "approve",
+   "payable": 18000,
+   "flags": [],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2026-12-20",
+    "discharge_date": "2026-12-22",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 18000.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 18000
+   }
+  }
+ ]
+}

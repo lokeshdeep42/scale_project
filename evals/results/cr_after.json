@@ -1,0 +1,235 @@
+{
+ "tag": "cr_after",
+ "claims_run": 8,
+ "claims_ready": 8,
+ "gold_scored": 8,
+ "field_f1": {
+  "patient_name": 1.0,
+  "admission_date": 1.0,
+  "discharge_date": 1.0,
+  "diagnosis": 1.0,
+  "total_billed": 1.0,
+  "micro_avg": 1.0
+ },
+ "payable_amount": {
+  "mae_inr": 0,
+  "median_abs_err_inr": 0.0,
+  "within_1_inr": 1.0,
+  "within_1_pct": 1.0
+ },
+ "decision_accuracy": 1.0,
+ "decision_and_amount_exact": 1.0,
+ "claim_type_accuracy": 1.0,
+ "decision_confusion": {
+  "approve->approve": 2,
+  "partial->partial": 6
+ },
+ "fraud_flags_gold": {
+  "precision": null,
+  "recall": null,
+  "mismatches": []
+ },
+ "fraud_flags_all_claims": {},
+ "cost_inr_per_claim": {
+  "mean": 0.0229,
+  "max": 0.0286
+ },
+ "latency_ms_per_step": {
+  "ingest_ocr": {
+   "mean": 19065.0,
+   "p50": 18689.7,
+   "p90": 21431.7,
+   "n": 8
+  },
+  "classify_extract": {
+   "mean": 11.1,
+   "p50": 9.9,
+   "p90": 14.3,
+   "n": 8
+  },
+  "core_policy": {
+   "mean": 0.1,
+   "p50": 0.1,
+   "p90": 0.2,
+   "n": 8
+  },
+  "fraud_checks": {
+   "mean": 0.2,
+   "p50": 0.2,
+   "p90": 0.2,
+   "n": 8
+  },
+  "adjudicate": {
+   "mean": 6.1,
+   "p50": 0.4,
+   "p90": 14.3,
+   "n": 8
+  },
+  "finalize": {
+   "mean": 2.1,
+   "p50": 1.0,
+   "p90": 4.7,
+   "n": 8
+  }
+ },
+ "end_to_end_s": {
+  "mean": 19.09,
+  "p50": 18.71,
+  "p90": 21.46
+ },
+ "total_wall_s": 156.6,
+ "per_claim": [
+  {
+   "claim_id": "CR001",
+   "decision": "approve",
+   "payable": 38000,
+   "claim_type": "daycare",
+   "rules_version": "2027.1",
+   "flags": [],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2027-01-12",
+    "discharge_date": "2027-01-12",
+    "diagnosis": "Cataract",
+    "total_billed": 38500.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 38000
+   }
+  },
+  {
+   "claim_id": "CR002",
+   "decision": "partial",
+   "payable": 28900,
+   "claim_type": "inpatient",
+   "rules_version": "2027.1",
+   "flags": [],
+   "fields": {
+    "patient_name": "Anita Menon",
+    "admission_date": "2027-01-05",
+    "discharge_date": "2027-01-08",
+    "diagnosis": "Pneumonia",
+    "total_billed": 34300.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 28900
+   }
+  },
+  {
+   "claim_id": "CR003",
+   "decision": "partial",
+   "payable": 33600,
+   "claim_type": "inpatient",
+   "rules_version": "2027.1",
+   "flags": [],
+   "fields": {
+    "patient_name": "Venkat Iyer",
+    "admission_date": "2027-01-10",
+    "discharge_date": "2027-01-14",
+    "diagnosis": "Pneumonia",
+    "total_billed": 48800.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 33600
+   }
+  },
+  {
+   "claim_id": "CR004",
+   "decision": "partial",
+   "payable": 15000,
+   "claim_type": "daycare",
+   "rules_version": "2027.1",
+   "flags": [],
+   "fields": {
+    "patient_name": "Sunita Pillai",
+    "admission_date": "2027-01-20",
+    "discharge_date": "2027-01-20",
+    "diagnosis": "Chronic kidney disease",
+    "total_billed": 20000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 15000
+   }
+  },
+  {
+   "claim_id": "CR005",
+   "decision": "partial",
+   "payable": 21000,
+   "claim_type": "daycare",
+   "rules_version": "2027.1",
+   "flags": [],
+   "fields": {
+    "patient_name": "Arvind Kulkarni",
+    "admission_date": "2027-01-18",
+    "discharge_date": "2027-01-18",
+    "diagnosis": "Cataract",
+    "total_billed": 50000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 21000
+   }
+  },
+  {
+   "claim_id": "CR006",
+   "decision": "partial",
+   "payable": 22000,
+   "claim_type": "inpatient",
+   "rules_version": "2026.0",
+   "flags": [],
+   "fields": {
+    "patient_name": "Mohan Joshi",
+    "admission_date": "2026-12-15",
+    "discharge_date": "2026-12-15",
+    "diagnosis": "Cataract",
+    "total_billed": 31000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 22000
+   }
+  },
+  {
+   "claim_id": "CR007",
+   "decision": "partial",
+   "payable": 17000,
+   "claim_type": "inpatient",
+   "rules_version": "2027.1",
+   "flags": [],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2027-01-01",
+    "discharge_date": "2027-01-03",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 20000.0
+   },
+   "gold": {
+    "decision": "partial",
+    "payable_amount": 17000
+   }
+  },
+  {
+   "claim_id": "CR008",
+   "decision": "approve",
+   "payable": 18000,
+   "claim_type": "inpatient",
+   "rules_version": "2026.0",
+   "flags": [],
+   "fields": {
+    "patient_name": "Dinesh Naidu",
+    "admission_date": "2026-12-20",
+    "discharge_date": "2026-12-22",
+    "diagnosis": "Typhoid fever",
+    "total_billed": 18000.0
+   },
+   "gold": {
+    "decision": "approve",
+    "payable_amount": 18000
+   }
+  }
+ ]
+}

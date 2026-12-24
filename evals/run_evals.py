@@ -56,6 +56,13 @@ def pct(vals, p):
     return vals[f] + (vals[c] - vals[f]) * (k - f)
 
 
+def hook_type(res: dict) -> str:
+    """claim_type as the eval hook reports it (inpatient | daycare)."""
+    if not res:
+        return "-"
+    return "daycare" if res.get("claim_type") == "daycare" else "inpatient"
+
+
 def expected_flags(reason: str) -> set[str]:
     r = reason.lower()
     out = set()
@@ -112,7 +119,8 @@ def main() -> int:
         cid = c["claim_id"]
         files = [(f, (pack / "claims" / cid / f).read_bytes()) for f in c["files"]]
         t0 = time.perf_counter()
-        pipe.submit(cid, c["policy_number"], files, source="eval", enqueue=False)
+        # "network" (hospital in Starr's network) is sent by the hook with every claim; the original pack has none -> True
+        pipe.submit(cid, c["policy_number"], files, source="eval", network=c.get("network", True), enqueue=False)
         pipe.process(cid)
         wall = time.perf_counter() - t0
         rec = store.get_claim(cid)
@@ -129,9 +137,11 @@ def main() -> int:
         g = gold.get(cid)
         tag = ""
         if g and res:
-            tag = "OK " if (res["decision"] == g["decision"] and abs(res["payable_amount"] - g["payable_amount"]) <= 1) else "DIFF"
-        print(f"{cid} {rec['status']:<7} {res.get('decision', '-'):<8} {res.get('payable_amount', '-'):>8} {','.join(res.get('fraud_flags', [])):<32} {wall:5.1f}s {tag}"
-              + (f"  gold {g['decision']} {g['payable_amount']}" if g and tag == "DIFF" else ""), flush=True)
+            tag = "OK " if (res["decision"] == g["decision"] and abs(res["payable_amount"] - g["payable_amount"]) <= 1
+                            and ("claim_type" not in g or hook_type(res) == g["claim_type"])) else "DIFF"
+        print(f"{cid} {rec['status']:<7} {res.get('decision', '-'):<8} {res.get('payable_amount', '-'):>8} {hook_type(res):<9} "
+              f"{','.join(res.get('fraud_flags', [])):<32} {wall:5.1f}s {tag}"
+              + (f"  gold {g['decision']} {g['payable_amount']} {g.get('claim_type', '')}" if g and tag == "DIFF" else ""), flush=True)
 
     # --------------------------------------------------------------- scoring
     scored = [r for r in rows if r["claim_id"] in gold and r["status"] == "ready"]
@@ -158,6 +168,9 @@ def main() -> int:
     errs = [abs(r["result"]["payable_amount"] - gold[r["claim_id"]]["payable_amount"]) for r in scored]
     rels = [e / max(1, gold[r["claim_id"]]["payable_amount"]) for e, r in zip(errs, scored)]
     dec_ok = [r["result"]["decision"] == gold[r["claim_id"]]["decision"] for r in scored]
+    typed = [r for r in scored if "claim_type" in gold[r["claim_id"]]]
+    type_ok = [hook_type(r["result"]) == gold[r["claim_id"]]["claim_type"] for r in typed]
+    exact = [r["result"]["decision"] == gold[r["claim_id"]]["decision"] and e <= 1 for r, e in zip(scored, errs)]
     conf = Counter((gold[r["claim_id"]]["decision"], r["result"]["decision"]) for r in scored)
     tp = fp = fn = 0
     flag_detail = []
@@ -182,6 +195,8 @@ def main() -> int:
                            "within_1_inr": round(sum(e <= 1 for e in errs) / len(errs), 4) if errs else None,
                            "within_1_pct": round(sum(x <= 0.01 for x in rels) / len(rels), 4) if rels else None},
         "decision_accuracy": round(sum(dec_ok) / len(dec_ok), 4) if dec_ok else None,
+        "decision_and_amount_exact": round(sum(exact) / len(exact), 4) if exact else None,
+        "claim_type_accuracy": round(sum(type_ok) / len(type_ok), 4) if type_ok else None,
         "decision_confusion": {f"{k[0]}->{k[1]}": v for k, v in sorted(conf.items())},
         "fraud_flags_gold": {"precision": round(tp / (tp + fp), 4) if tp + fp else None, "recall": round(tp / (tp + fn), 4) if tp + fn else None, "mismatches": flag_detail},
         "fraud_flags_all_claims": dict(all_flags),
@@ -190,13 +205,16 @@ def main() -> int:
         "end_to_end_s": {"mean": round(statistics.mean(walls), 2), "p50": round(pct(walls, .5), 2), "p90": round(pct(walls, .9), 2)},
         "total_wall_s": round(time.time() - t_all, 1),
         "per_claim": [{"claim_id": r["claim_id"], "decision": r["result"].get("decision"), "payable": r["result"].get("payable_amount"),
+                       "claim_type": hook_type(r["result"]), "rules_version": r["result"].get("rules_version"),
                        "flags": r["result"].get("fraud_flags"), "fields": r["result"].get("fields"),
                        "gold": ({k: gold[r["claim_id"]][k] for k in ("decision", "payable_amount")} if r["claim_id"] in gold else None)} for r in rows],
     }
     (out / "report.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
     md = [f"# Eval report - {a.tag}", "", f"Claims run: {report['claims_run']} (ready {report['claims_ready']}); gold-scored: {report['gold_scored']}", "",
           "## Extraction (field-level F1)", "", "| field | F1 |", "|---|---|"] + [f"| {k} | {v} |" for k, v in report["field_f1"].items()] + [
-          "", "## Adjudication", "", f"- decision accuracy: **{report['decision_accuracy']}**", f"- payable error: {report['payable_amount']}",
+          "", "## Adjudication", "", f"- decision accuracy: **{report['decision_accuracy']}**",
+          f"- decision and amount both right (within INR 1): **{report['decision_and_amount_exact']}**",
+          f"- claim_type accuracy (gold claims that state one): {report['claim_type_accuracy']}", f"- payable error: {report['payable_amount']}",
           f"- confusion: {report['decision_confusion']}", "", "## Fraud flags (gold claims)", "", f"- precision {report['fraud_flags_gold']['precision']}, recall {report['fraud_flags_gold']['recall']}",
           f"- mismatches: {report['fraud_flags_gold']['mismatches']}", f"- flags over all {report['claims_run']} claims: {report['fraud_flags_all_claims']}", "",
           "## Cost and latency", "", f"- INR per claim: {report['cost_inr_per_claim']}", f"- end to end (s): {report['end_to_end_s']}", "", "| step | mean ms | p50 | p90 |", "|---|---|---|---|"] + [
