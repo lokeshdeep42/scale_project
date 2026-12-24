@@ -14,6 +14,7 @@ from __future__ import annotations
 import hashlib
 import math
 import json
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -96,6 +97,9 @@ class RapidOcrEngine:
     _lock = threading.Lock()   # onnxruntime sessions are safe, the wrapper object is not guaranteed to be
 
     def __init__(self) -> None:
+        # onnxruntime reports usage telemetry to a Microsoft endpoint by default.  Nothing may leave the box, so switch it off
+        # before the library is first imported.
+        os.environ["ORT_DISABLE_TELEMETRY"] = "1"
         from rapidocr_onnxruntime import RapidOCR
         self._ocr = RapidOCR()
 
