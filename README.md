@@ -50,7 +50,7 @@ Every variable is listed with a comment in [.env.example](.env.example); the mai
 The workbench has no user accounts. Each officer types a name in the box at the top right; that name is written to the audit
 log with every approve, override, correction and push.
 
-- **Live demo:** open the link and type any officer name. If the deployment sets `WORKBENCH_TOKEN`, the browser asks for it
+- **Live demo:** http://150.230.143.98 (Oracle Cloud, Hyderabad). Open it and type any officer name; no token is needed. If the deployment sets `WORKBENCH_TOKEN`, the browser asks for it
   once and keeps it in local storage.
 - **Eval hook:** no login; it is mounted only when `ENABLE_EVAL_HOOK=1`.
 - **SOAP core sandbox:** use the username and password published in the brief, set as `CORE_USER` / `CORE_PASSWORD` in the
@@ -72,7 +72,7 @@ log with every approve, override, correction and push.
 | Bonus: officer chat grounded on one claim | Done (retrieval and templates; LLM optional) | `POST /api/claims/{id}/chat` |
 | Bonus: handwritten Hindi | Not done | |
 | Bonus: Docker Compose on-prem | Not done | |
-| Public deployment | In progress | [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Public deployment | Live at http://150.230.143.98 (Oracle Cloud Always Free, Hyderabad; eval hook on). Small free VM: about 1 to 1.5 min per claim | [docs/DEPLOY.md](docs/DEPLOY.md) |
 
 ## Evaluation hook (exact contract)
 

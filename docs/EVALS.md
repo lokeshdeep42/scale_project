@@ -43,3 +43,16 @@ Honest caveats:
 - `approve` vs `partial` when only non-payables are removed is a threshold (`APPROVE_TOLERANCE`, 5%) inferred from two gold points
   (CLM001: 650 of 51,950 = 1.3% -> approve; CLM002: 3,000 of 32,900 = 9.1% -> partial). It is the one parameter we would ask Starr to confirm.
 - Handwritten prescriptions are read less reliably; they only feed name checks, with a looser threshold, and never amounts.
+
+## OCR resolution: 170 vs 130 dpi (24 Dec)
+
+The free deployment VM is slow (OCR about 50 to 90 s per claim), so a lower OCR resolution was tested on all 60 claims:
+
+| dpi | OCR per claim (laptop, mean) | gold decisions / amounts / fields | all 60 claims vs 170 dpi |
+|---|---|---|---|
+| 170 (default) | 29.5 s | 1.0 / 1.0 / 1.0 | - |
+| 130 | 12.1 s | 1.0 / 1.0 / 1.0 | CLM057 changes: approve -> query with a false `total_mismatch` |
+
+At 130 dpi the printed total "96,900.00" on CLM057's scan is misread as "00006'96", which raises a fraud flag on a clean
+claim. Kept at 170 dpi: a wrong fraud flag costs more than a minute of latency. (`OCR_DPI=130 python evals/run_evals.py
+--pack data_raw --tag dpi130 --cache var/evals_dpi130` reproduces it.)

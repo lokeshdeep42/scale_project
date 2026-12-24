@@ -1,6 +1,6 @@
 [project]
 name = "starr-claims-copilot"
-version = "1.0.0"
+version = "1.1.0"
 # rapidocr-onnxruntime publishes no wheels for 3.13 yet
 requires-python = ">=3.11,<3.13"
 
