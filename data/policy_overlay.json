@@ -1,0 +1,26 @@
+{
+  "_doc": "Change-request rules layered on the policy wordings. Each entry in versions applies to claims ADMITTED on or after effective_from; earlier admissions keep the rules before it. See docs/CHANGE_REQUEST.md.",
+  "versions": [
+    {
+      "id": "2027.1",
+      "effective_from": "2027-01-01",
+      "label": "Policy year 2027 (change request M7: day-care claims, non-network co-pay)",
+      "all_plans": {
+        "clauses": {
+          "CR27.1": "Day-care procedures (from 1 Jan 2027). A day-care claim is a treatment finished in under 24 hours that the policy pays without the usual 24-hour hospitalisation rule, such as cataract surgery, dialysis, chemotherapy, lithotripsy, tonsillectomy and endoscopic procedures. A claim is day-care when the discharge summary says day care or day-care, or the admission and discharge are on the same date. Room-rent capping and its proportionate deduction do not apply to day-care claims. Non-payables (5.1), waiting periods, the cataract sub-limit and co-pay still apply.",
+          "CR27.2": "Non-network hospital co-pay (from 1 Jan 2027). A claim from a hospital outside Starr's network carries a 15% co-pay, applied after all other deductions and on top of any age co-pay, never above 30% co-pay in total."
+        },
+        "daycare": {
+          "clause": "CR27.1",
+          "markers": ["day care", "day-care", "daycare"],
+          "same_day": true,
+          "room_rent_limit_applies": false
+        },
+        "copay_rules": [
+          {"pct": 15, "min_age": null, "clause": "CR27.2", "label": "Non-network hospital co-pay", "network": false}
+        ],
+        "copay_cap_pct": 30
+      }
+    }
+  ]
+}

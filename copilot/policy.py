@@ -10,12 +10,18 @@ and every parameter keeps the clause id + verbatim quote it came from.  That giv
 A reviewed JSON overlay (``data/policy_overlay.json``) layers *change-request* rules on top of
 the parsed wording (new claim types, extra co-pay rules).  Overlay rules carry their own clause
 ids and quotes and are shown in the workbench exactly like wording clauses.
+
+Rules are versioned by date.  The overlay's ``versions`` list holds rule sets with an
+``effective_from`` date; a claim is adjudicated under the newest version whose date is on or before
+its *admission* date (see ``RuleBook``).  The wording alone is version ``2026.0``.
 """
 from __future__ import annotations
 
+import copy
 import json
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -63,13 +69,25 @@ class CopayRule:
     clause: str
     claim_types: list[str] | None = None  # None = every claim type
     label: str = ""
+    network: bool | None = None           # None = any hospital; False = only non-network hospitals
 
     def applies(self, age: int | None, claim_type: str) -> bool:
+        """Age / claim-type conditions.  The hospital-network condition is checked by the engine (it can be unknown)."""
         if self.claim_types is not None and claim_type not in self.claim_types:
             return False
         if self.min_age is None:
             return True
         return age is not None and age >= self.min_age
+
+
+@dataclass
+class DaycareRule:
+    """Day-care claims (change request, policy year 2027): treatment finished within a day, no room stay."""
+
+    clause: str
+    markers: list[str]                    # phrases in the discharge summary that mark a day-care claim
+    same_day: bool = True                 # admission date == discharge date also marks it
+    room_rent_limit_applies: bool = False
 
 
 @dataclass
@@ -107,6 +125,10 @@ class PlanRules:
     proportionate_terms: list[str]
     full_terms: list[str]
     claim_types: dict[str, ClaimTypeRule] = field(default_factory=dict)
+    daycare: DaycareRule | None = None
+    copay_cap_pct: float | None = None    # total co-pay never above this (None = no cap)
+    rules_version: str = "2026.0"
+    effective_from: date | None = None
 
     def clause(self, cid: str) -> Clause | None:
         return self.clauses.get(cid)
@@ -214,7 +236,14 @@ def _apply_overlay(plans: dict[str, PlanRules], overlay: dict[str, Any]) -> None
             for c in src.get("copay_rules") or []:
                 plan.copay_rules.append(CopayRule(
                     pct=float(c["pct"]), min_age=c.get("min_age"), clause=c["clause"],
-                    claim_types=c.get("claim_types"), label=c.get("label", "Co-pay")))
+                    claim_types=c.get("claim_types"), label=c.get("label", "Co-pay"), network=c.get("network")))
+            if src.get("copay_cap_pct") is not None:
+                plan.copay_cap_pct = float(src["copay_cap_pct"])
+            if src.get("daycare"):
+                d = src["daycare"]
+                plan.daycare = DaycareRule(clause=d["clause"], markers=[m.lower() for m in d.get("markers", [])],
+                                           same_day=d.get("same_day", True),
+                                           room_rent_limit_applies=d.get("room_rent_limit_applies", False))
             for t in src.get("claim_types") or []:
                 ct = ClaimTypeRule(
                     key=t["key"], label=t["label"], keywords=[k.lower() for k in t["keywords"]],
@@ -237,6 +266,60 @@ def load_plans(policies_dir: str, overlay_path: str | None = None) -> dict[str, 
     if overlay_path and Path(overlay_path).exists():
         _apply_overlay(plans, json.loads(Path(overlay_path).read_text(encoding="utf-8")))
     return plans
+
+
+BASE_VERSION = "2026.0"
+
+
+@dataclass
+class RuleVersion:
+    id: str
+    effective_from: date | None
+    label: str
+
+
+class RuleBook:
+    """The rule sets in force over time.  ``plans_on(d)`` returns the plans for a claim admitted on ``d``.
+
+    Versions only ever *add* to the one before (overlay merge), and each version is built once and then
+    shared read-only, so a claim already decided under one version is never touched by a later one.
+    """
+
+    def __init__(self, base: dict[str, PlanRules], versions: list[tuple[RuleVersion, dict[str, Any]]]):
+        self.versions: list[RuleVersion] = [RuleVersion(BASE_VERSION, None, "Policy wording")]
+        self._plans: dict[str, dict[str, PlanRules]] = {BASE_VERSION: base}
+        prev = base
+        for v, spec in sorted(versions, key=lambda x: x[0].effective_from):
+            plans = copy.deepcopy(prev)
+            _apply_overlay(plans, spec)
+            for p in plans.values():
+                p.rules_version, p.effective_from = v.id, v.effective_from
+            self.versions.append(v)
+            self._plans[v.id] = plans
+            prev = plans
+
+    def version_on(self, on: date | None) -> RuleVersion:
+        current = self.versions[0]
+        for v in self.versions[1:]:
+            if on is not None and v.effective_from <= on:
+                current = v
+        return current
+
+    def plans_on(self, on: date | None) -> dict[str, PlanRules]:
+        return self._plans[self.version_on(on).id]
+
+    def latest(self) -> dict[str, PlanRules]:
+        return self._plans[self.versions[-1].id]
+
+
+@lru_cache(maxsize=4)
+def load_rulebook(policies_dir: str, overlay_path: str | None = None) -> RuleBook:
+    base = load_plans(policies_dir, overlay_path)          # wording + any unversioned overlay rules
+    versions: list[tuple[RuleVersion, dict[str, Any]]] = []
+    if overlay_path and Path(overlay_path).exists():
+        for v in json.loads(Path(overlay_path).read_text(encoding="utf-8")).get("versions", []):
+            versions.append((RuleVersion(v["id"], date.fromisoformat(v["effective_from"]), v.get("label", v["id"])), v))
+    return RuleBook(base, versions)
 
 
 def plan_key_from_core(plan: str) -> str:
