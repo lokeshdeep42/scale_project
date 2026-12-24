@@ -20,14 +20,18 @@ page images, OCR cache). One worker thread processes a claim in about 15 s; `COP
 
 Render: `render.yaml` in the repo root is a blueprint (native Python runtime). Set `CORE_USER` / `CORE_PASSWORD` in the dashboard.
 
-## Oracle Cloud Always Free (free, Mumbai region)
+## Oracle Cloud Always Free (free, India home region)
 
 Script: `scripts/deploy/oracle_setup.sh` (Ubuntu 22.04/24.04, ARM or x86). It installs Python deps and Caddy, creates a `starr`
 service user, writes secrets to `/etc/starr-copilot.env` (mode 640, never in git), runs the app under systemd on `127.0.0.1:8000`,
 fronts it with Caddy (HTTPS when `DOMAIN` is set), and opens 80/443 in the host firewall. Re-running is safe.
 
-1. Create an Always Free instance in `ap-mumbai-1` (or `ap-hyderabad-1`): shape `VM.Standard.A1.Flex`, 2-4 OCPU, 12-24 GB RAM,
-   Ubuntu image, your SSH key. (The 1 GB x86 `E2.1.Micro` shape is too small for the OCR models.)
+1. Create an Always Free instance in the tenancy's home region (`ap-hyderabad-1` or `ap-mumbai-1`; A1 is free only there):
+   shape `VM.Standard.A1.Flex`, 2-4 OCPU, 12-24 GB RAM, Ubuntu image, your SSH key. (The 1 GB x86 `E2.1.Micro` shape is too
+   small for the OCR models.) A1 is often "Out of capacity"; instead of retrying in the console, run
+   `scripts/deploy/oci_launch_a1.py` (needs `pip install oci` and an API key in `~/.oci/config`). It creates the VCN, internet
+   gateway, route, ingress 80/443 and a public subnet once, then retries the launch every 60-90 s (2/12, then 1/6) and prints
+   the public IP. It refuses non-free shapes and non-home regions. With the script, step 2 is already done.
 2. In the console add ingress rules to the VCN security list: TCP 80 and 443 from `0.0.0.0/0` (cannot be done from inside the VM).
 3. Optional HTTPS: create a free hostname at duckdns.org pointing at the VM's public IP.
 4. On the VM:
