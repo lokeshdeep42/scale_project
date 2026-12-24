@@ -60,6 +60,12 @@ class CorrectBody(BaseModel):
     reason: str = Field(min_length=3, max_length=1000)
 
 
+class NetworkBody(BaseModel):
+    officer: str = Field(min_length=1, max_length=80)
+    network: bool                     # true = hospital is in Starr's network
+    reason: str = Field(min_length=3, max_length=1000)
+
+
 class ChatBody(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     officer: str = "officer"
@@ -121,7 +127,10 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
             if c["status"] == "ready" and c.get("result"):
                 r = c["result"]
                 out["result"] = {"decision": r["decision"], "payable_amount": r["payable_amount"], "fields": r["fields"],
-                                 "fraud_flags": r["fraud_flags"], "reasons": r.get("reasons", []), "clauses": r.get("clauses", []),
+                                 "fraud_flags": r["fraud_flags"],
+                                 # M7: inpatient | daycare (results stored before the change carried procedure types here)
+                                 "claim_type": "daycare" if r.get("claim_type") == "daycare" else "inpatient",
+                                 "reasons": r.get("reasons", []), "clauses": r.get("clauses", []),
                                  "explanation": r.get("explanation", "")}
             elif c["status"] == "failed":
                 out["error"] = c.get("error")
@@ -160,7 +169,8 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
             if len(data) > 40 * 1024 * 1024:
                 raise HTTPException(413, f"{f.filename} too large")
             blobs.append((f.filename or "file", data))
-        return pipe.submit(claim_id, policy_number.strip(), blobs, source="upload")
+        # hospital network status is not asked at upload: it is looked up from the hospital, and the officer sets it if unknown
+        return pipe.submit(claim_id, policy_number.strip(), blobs, source="upload", network=None)
 
     @app.get("/api/claims", dependencies=[Depends(officer_auth)])
     def list_claims(status: str | None = None, limit: int = 500):
@@ -187,7 +197,7 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
         decision, payable, _ = current_decision(c) if c["status"] == "ready" and c.get("decision") else (None, None, 1)
         return {**{k: c[k] for k in ("claim_id", "policy_number", "status", "stage", "progress", "files_total", "files_done", "attempts", "error",
                                      "review_status", "reviewer", "final_decision", "final_payable", "decision", "payable", "claim_type", "cost_inr",
-                                     "submitted_at", "decided_at", "source", "version")},
+                                     "submitted_at", "decided_at", "source", "version", "network", "network_source", "rules_version")},
                 "effective_decision": decision, "effective_payable": payable,
                 "result": c.get("result"), "extraction": c.get("extraction"), "adjudication": c.get("adjudication"), "fraud": c.get("fraud"),
                 "core": c.get("core"), "pages": pages, "steps": store.steps(claim_id), "files": [{"name": f["name"], "bytes": f["bytes"]} for f in store.files(claim_id)],
@@ -241,6 +251,16 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
             res = pipe.apply_correction(claim_id, body.officer, body.target, body.value, body.reason)
         except ValueError as e:
             raise HTTPException(422, str(e))
+        return {"ok": True, "before": before, "after": {"decision": res["decision"], "payable": res["payable_amount"]}}
+
+    @app.post("/api/claims/{claim_id}/network", dependencies=[Depends(officer_auth)])
+    def set_network(claim_id: str, body: NetworkBody):
+        """Officer sets the hospital's network status (unknown to the network list, or wrong); rules re-run (audited)."""
+        c = _claim_or_404(claim_id)
+        if c["status"] != "ready" or not c.get("extraction"):
+            raise HTTPException(409, "claim is not ready")
+        before = {"decision": c["decision"], "payable": c["payable"]}
+        res = pipe.set_network(claim_id, body.officer, body.network, body.reason)
         return {"ok": True, "before": before, "after": {"decision": res["decision"], "payable": res["payable_amount"]}}
 
     @app.post("/api/claims/{claim_id}/reprocess", dependencies=[Depends(officer_auth)])

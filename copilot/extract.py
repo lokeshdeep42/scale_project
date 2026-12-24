@@ -296,6 +296,12 @@ def extract_discharge(page: PageImage, rows: list[Row]) -> DocResult:
             r.fields[key] = _fld(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", f.value).strip(), f, page)
         else:
             r.fields[key] = _fld(split_name(f.value), f, page)
+    # admission type: a line that says the treatment was a day-care procedure (rules version 2027.1 reads it)
+    care = [l for l in page.lines if "daycare" in norm(l.text)]
+    if care:
+        c = care[0]
+        r.fields["care_note"] = {"value": c.text.split(":", 1)[-1].strip() or c.text, "conf": round(c.conf, 3),
+                                 "src": {"page_id": page.page_id, "file": page.file, "page_no": page.page_no, "bbox": [round(v, 1) for v in c.bbox], "text": c.text}}
     # free-text: history + course (used for accident detection / eligibility, never for amounts)
     hist = [l for l in page.lines if norm(l.text).startswith("history")]
     if hist:

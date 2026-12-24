@@ -118,6 +118,12 @@ def assemble(docs: list[DocResult], core: dict | None = None) -> dict[str, Any]:
                                     "inferred": f"admission + {days} billed room day(s); documents state {original['value']}, which is before admission"}
     out["procedure"] = dis[0].fields.get("procedure", {}).get("value", "") if dis else ""
     out["history"] = dis[0].fields.get("history", {}).get("value", "") if dis else ""
+    care = next((d.fields["care_note"] for d in dis if d.fields.get("care_note", {}).get("value")), None)
+    out["care_note"] = care["value"] if care else ""
+    out["care_note_src"] = care.get("src") if care else None
+    hosp = next((d.fields["hospital"]["value"] for t in ("bill", "discharge") for d in docs
+                 if d.doc_type == t and d.fields.get("hospital", {}).get("value")), "")
+    out["hospital"] = hosp
     out["bill_numbers"] = [b.fields.get("bill_no", {}).get("value") for b in bills]
     out["doc_types"] = [d.doc_type for d in docs]
     return out

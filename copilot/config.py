@@ -26,6 +26,8 @@ class Settings:
     policies_dir: Path = field(default_factory=lambda: Path(os.environ.get("COPILOT_POLICIES_DIR", ROOT / "data" / "policies")))
     # Optional overlay that carries change-request policy rules (see docs/CHANGE_REQUEST.md)
     policy_overlay: Path = field(default_factory=lambda: Path(os.environ.get("COPILOT_POLICY_OVERLAY", ROOT / "data" / "policy_overlay.json")))
+    # Starr's provider-network list: how a workbench upload learns whether its hospital is in network (the eval hook says so itself)
+    network_hospitals: Path = field(default_factory=lambda: Path(os.environ.get("COPILOT_NETWORK_HOSPITALS", ROOT / "data" / "network_hospitals.json")))
 
     # --- test hook ---------------------------------------------------------
     # The automated-test hook POST /api/eval/claims is only mounted when this is true.

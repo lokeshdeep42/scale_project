@@ -30,9 +30,10 @@ from .extract import DocResult, extract_page
 from .fraud import bill_fingerprints, detect
 from .llm import LLMClient, LlmUse, NullLLM, explain, interpret_clauses, label_unknown_lines
 from .ocr import PageImage, ocr_file, sha256_file
-from .policy import PlanRules, load_plans, plan_key_from_core
+from .policy import PlanRules, RuleBook, load_rulebook, plan_key_from_core
 from .rules import ClaimFacts, LineItem, Member, adjudicate
 from .store import Store
+from .textutil import norm
 
 log = logging.getLogger("copilot.pipeline")
 
@@ -63,8 +64,28 @@ class Pipeline:
         self.on_decided: Callable[[str], None] | None = None   # hook: auto-push to core etc.
 
     # ------------------------------------------------------------------ plans
+    def rulebook(self) -> RuleBook:
+        return load_rulebook(str(self.s.policies_dir), str(self.s.policy_overlay))
+
     def plans(self) -> dict[str, PlanRules]:
-        return load_plans(str(self.s.policies_dir), str(self.s.policy_overlay))
+        """The newest rule set (policy browser, chat).  Adjudication picks the version by admission date."""
+        return self.rulebook().latest()
+
+    def network_status(self, submitted: int | None, hospital: str) -> tuple[bool | None, str]:
+        """Hospital-network status: what the submitter said (hook flag or officer), else Starr's network list, else unknown."""
+        if submitted is not None:
+            return bool(submitted), "submitted"
+        try:
+            reg = json.loads(Path(self.s.network_hospitals).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            reg = {}
+        h = norm(hospital)
+        if h:
+            if any(norm(x) == h for x in reg.get("in_network", [])):
+                return True, "network list"
+            if any(norm(x) == h for x in reg.get("out_of_network", [])):
+                return False, "network list"
+        return None, "unknown"
 
     # ------------------------------------------------------------------ queue / workers
     def start(self) -> None:
@@ -100,14 +121,18 @@ class Pipeline:
                     self._queued.discard(cid)
 
     def submit(self, claim_id: str, policy_number: str, files: list[tuple[str, bytes]], *, source: str = "upload",
-               urls: dict[str, str] | None = None, network: bool = True, enqueue: bool = True) -> dict:
-        """Persist uploaded files and queue the claim.  Idempotent: the same claim_id + identical bytes does not reprocess."""
+               urls: dict[str, str] | None = None, network: bool | None = True, enqueue: bool = True) -> dict:
+        """Persist uploaded files and queue the claim.  Idempotent: the same claim_id + identical bytes does not reprocess.
+
+        ``network``: is the hospital in Starr's network (the eval hook always says); ``None`` = unknown, resolved from the
+        hospital name against the network list, else left for the officer to set."""
         up = self.s.data_dir / "uploads" / claim_id
         existing = self.store.get_claim(claim_id)
         new_hashes = sorted(hashlib.sha256(b).hexdigest() for _, b in files)
+        net = None if network is None else int(bool(network))
         if existing and existing["status"] in ("queued", "processing", "ready") and \
                 sorted(f["sha256"] for f in self.store.files(claim_id)) == new_hashes and \
-                existing.get("policy_number") == policy_number:
+                existing.get("policy_number") == policy_number and existing.get("network") == net:
             return {"claim_id": claim_id, "status": existing["status"], "deduplicated": True}
         up.mkdir(parents=True, exist_ok=True)
         self.store.clear_files(claim_id)
@@ -117,7 +142,8 @@ class Pipeline:
             p.write_bytes(data)
             self.store.add_file(claim_id, safe, hashlib.sha256(data).hexdigest(), str(p), len(data), (urls or {}).get(name))
         self.store.upsert_claim(claim_id, policy_number=policy_number, status="queued", stage="queued", progress=0.0, error=None,
-                                attempts=0, source=source, network=int(bool(network)), submitted_at=time.time(), files_total=len(files), files_done=0,
+                                attempts=0, source=source, network=net, network_source=None if net is None else "submitted",
+                                submitted_at=time.time(), files_total=len(files), files_done=0,
                                 decision=None, payable=None, result_json=None, review_status="pending",
                                 final_decision=None, final_payable=None, reviewer=None, decided_at=None)
         self.store.audit(claim_id, "system", "system", "claim_received",
@@ -206,7 +232,7 @@ class Pipeline:
             self.store.audit(claim_id, "system", "system", "duplicate_page_dropped", d)
 
         # ---- 3. policy / member from the core system ------------------------------------------------------------
-        core_rec = self._step(claim_id, run, "core_policy", lambda: self._policy(c["policy_number"], bool(c.get("network", 1)), quality), progress=0.65)
+        core_rec = self._step(claim_id, run, "core_policy", lambda: self._policy(c["policy_number"], quality), progress=0.65)
 
         extraction = assemble(docs, core_rec)
         extraction["dropped_duplicates"] = dropped
@@ -220,7 +246,7 @@ class Pipeline:
         fraud["quality"] += quality
 
         # ---- 5. adjudication (deterministic) + advisory LLM -----------------------------------------------------------
-        adj_result, adj = self._step(claim_id, run, "adjudicate", lambda: self._adjudicate(claim_id, extraction, core_rec, docs, use), progress=0.88)
+        adj_result, adj = self._step(claim_id, run, "adjudicate", lambda: self._adjudicate(claim_id, extraction, core_rec, docs, use, c), progress=0.88)
 
         # ---- 6. finalize -----------------------------------------------------------------------------------------------
         def _final():
@@ -237,11 +263,11 @@ class Pipeline:
         return result
 
     # ------------------------------------------------------------------ helpers
-    def _policy(self, policy_number: str, network: bool, quality: list[dict]) -> dict | None:
+    def _policy(self, policy_number: str, quality: list[dict]) -> dict | None:
         cached = self.store.cached_policy(policy_number, 3600)
         if cached:
             return cached
-        if not network or self.core is None:
+        if self.core is None:
             quality.append({"type": "core_unavailable", "detail": "policy record not fetched from core; member data taken from documents only"})
             return None
         try:
@@ -254,7 +280,7 @@ class Pipeline:
         self.store.cache_policy(policy_number, rec)
         return rec
 
-    def _adjudicate(self, claim_id: str, ex: dict, core_rec: dict | None, docs: list[DocResult], use: LlmUse):
+    def _adjudicate(self, claim_id: str, ex: dict, core_rec: dict | None, docs: list[DocResult], use: LlmUse, claim: dict):
         F = ex["fields"]
         def d(x):
             try:
@@ -274,13 +300,20 @@ class Pipeline:
                                 dob=d(ids[0].fields.get("dob", {}).get("value")))
         if member is None:
             return None, None
-        plan = self.plans()[member.plan]
+        admission = d(F.get("admission_date", {}).get("value"))
+        # rule version by ADMISSION date (the change request's cut-off), not by the day we process the claim; an
+        # unreadable admission date falls back to the processing date and is visible as such in the result
+        plan = self.rulebook().plans_on(admission or self.today)[member.plan]
+        network, net_src = self.network_status(claim.get("network"), ex.get("hospital", ""))
+        if claim.get("network_source") == "officer":
+            net_src = "officer"
         room = ex.get("room") or {}
         facts = ClaimFacts(
-            claim_id=claim_id, admission_date=d(F.get("admission_date", {}).get("value")), discharge_date=d(F.get("discharge_date", {}).get("value")),
+            claim_id=claim_id, admission_date=admission, discharge_date=d(F.get("discharge_date", {}).get("value")),
             diagnosis=F.get("diagnosis", {}).get("value", ""), procedure=ex.get("procedure", ""), history=ex.get("history", ""),
             lines=[LineItem(li["description"], li["amount"] or 0.0, li["src"]) for li in ex["line_items"]],
-            room_text=room.get("text", ""), room_rate_per_day=room.get("rate"), room_days=room.get("days"))
+            room_text=room.get("text", ""), room_rate_per_day=room.get("rate"), room_days=room.get("days"),
+            network=network, care_note=ex.get("care_note", ""))
         # derive the day-rate from amount/days when OCR misread the printed rate (amount is checked against the total)
         adj = adjudicate(facts, member, plan, approve_tolerance=self.s.approve_tolerance)
         llm_note = {}
@@ -290,7 +323,8 @@ class Pipeline:
                 llm_note["line_labels"] = labels      # advisory only: shown to the officer, never applied to the number
         if not isinstance(self.llm, NullLLM):
             llm_note["clauses"] = interpret_clauses(self.llm, plan, {"diagnosis": facts.diagnosis, "procedure": facts.procedure, "history": facts.history}, use)
-        return {"member": member, "plan": plan, "llm": llm_note}, adj
+        return {"member": member, "plan": plan, "llm": llm_note, "network_source": net_src,
+                "admission_date_known": admission is not None}, adj
 
     def _finalize(self, claim_id: str, ex: dict, fraud: dict, adj, adj_ctx, core_rec: dict | None, use: LlmUse, cpu0: float) -> dict:
         F = ex["fields"]
@@ -316,6 +350,11 @@ class Pipeline:
         if adj is not None and adj.needs_review and decision in ("approve", "partial"):
             decision = "query"
             reasons.insert(0, "Unrecognised bill line(s) need officer confirmation: " + ", ".join(adj.needs_review))
+        if adj is not None and adj.open_items and decision in ("approve", "partial"):
+            decision = "query"
+            reasons[0:0] = adj.open_items
+        if adj_ctx and not adj_ctx.get("admission_date_known"):
+            reasons.append(f"Admission date unreadable: rules version {adj.rules_version} chosen by processing date")
         adj_dict["decision_final"] = decision
         fields = {
             "patient_name": F.get("patient_name", {}).get("value"),
@@ -334,7 +373,10 @@ class Pipeline:
         result = {
             "decision": decision, "payable_amount": payable, "fields": fields, "fraud_flags": flag_names,
             "reasons": reasons, "clauses": adj_dict.get("clauses", []), "citations": adj_dict.get("citations", []),
-            "explanation": explanation, "claim_type": adj_dict.get("claim_type"), "quality": fraud["quality"],
+            "explanation": explanation, "claim_type": adj_dict.get("claim_type"), "procedure_type": adj_dict.get("procedure_type"),
+            "rules_version": adj_dict.get("rules_version"), "network": adj_dict.get("network"),
+            "network_source": adj_ctx.get("network_source") if adj_ctx else None, "hospital": ex.get("hospital"),
+            "quality": fraud["quality"],
             "needs_officer": decision == "query" or bool(flags),
             "plan": adj_ctx["member"].plan if adj_ctx else None,
             "llm": adj_ctx["llm"] if adj_ctx else {}, "cost_inr": cost, "llm_usage": use.__dict__,
@@ -342,7 +384,8 @@ class Pipeline:
         self.store.upsert_claim(claim_id, decision=decision, payable=payable, result_json=json.dumps(result, default=str),
                                 extraction_json=json.dumps(ex, default=str), adjudication_json=json.dumps(adj_dict, default=str),
                                 fraud_json=json.dumps({"flags": fraud["flags"], "quality": fraud["quality"]}, default=str),
-                                core_json=json.dumps(core_rec) if core_rec else None, claim_type=adj_dict.get("claim_type"), cost_inr=cost)
+                                core_json=json.dumps(core_rec) if core_rec else None, claim_type=adj_dict.get("claim_type"), cost_inr=cost,
+                                rules_version=adj_dict.get("rules_version"))
         self.store.replace_fingerprints(claim_id, [(k, key, {"file": m.get("file"), "bill_no": m.get("bill_no")}) for k, key, m in
                                                     bill_fingerprints([_doc_from_dict(d) for d in ex["docs"]])]
                                         + [("file_sha", h, {"file": f}) for f, h in self._bill_hashes(claim_id, ex)])
@@ -390,6 +433,22 @@ class Pipeline:
             raise ValueError("target must be line:<n> or field:<name>")
         self.store.add_correction(claim_id, officer, target, old, value, reason)
         self.store.audit(claim_id, officer, "officer", "field_corrected", {"target": target, "old": old, "new": value, "reason": reason})
+        return self._recompute(claim_id, c, docs, f"correction {target}")
+
+    def set_network(self, claim_id: str, officer: str, network: bool, reason: str) -> dict:
+        """The officer states whether the hospital is in Starr's network (when the network list does not know it, or to
+        correct it).  Re-adjudicates deterministically from the stored extraction.  Fully audited."""
+        c = self.store.get_claim(claim_id)
+        old = {"network": c.get("network"), "source": c.get("network_source")}
+        self.store.upsert_claim(claim_id, network=int(bool(network)), network_source="officer")
+        self.store.audit(claim_id, officer, "officer", "network_status_set", {"old": old, "new": bool(network), "reason": reason})
+        c = self.store.get_claim(claim_id)
+        docs = [_doc_from_dict(d) for d in c["extraction"]["docs"]]
+        return self._recompute(claim_id, c, docs, "network status")
+
+    def _recompute(self, claim_id: str, c: dict, docs: list[DocResult], cause: str) -> dict:
+        """assemble -> fraud -> adjudicate -> finalize on stored page results (no OCR), after an officer changed an input."""
+        ex = c["extraction"]
         core_rec = c.get("core")
         ex2 = assemble(docs, core_rec)
         ex2["dropped_duplicates"] = ex.get("dropped_duplicates", [])
@@ -399,11 +458,11 @@ class Pipeline:
         fraud = detect(docs, ex2, core_rec, self.store, claim_id, self.today, {k: v for k, v in hashes.items() if k in bill_files})
         fraud["quality"] += [q for q in (c.get("fraud") or {}).get("quality", []) if q["type"] in ("unreadable_file", "core_unavailable", "policy_not_found")]
         use = LlmUse()
-        adj_ctx, adj = self._adjudicate(claim_id, ex2, core_rec, docs, use)
+        adj_ctx, adj = self._adjudicate(claim_id, ex2, core_rec, docs, use, c)
         result = self._finalize(claim_id, ex2, fraud, adj, adj_ctx, core_rec, use, time.process_time())
         self.store.upsert_claim(claim_id, review_status="pending", reviewer=None, final_decision=None, final_payable=None,
                                 version=(c.get("version") or 1) + 1)
-        self.store.audit(claim_id, "system", "system", "decision_recomputed", {"after_correction": target, "decision": result["decision"], "payable": result["payable_amount"]})
+        self.store.audit(claim_id, "system", "system", "decision_recomputed", {"after": cause, "decision": result["decision"], "payable": result["payable_amount"]})
         return result
 
     def _bill_hashes(self, claim_id: str, ex: dict) -> list[tuple[str, str]]:

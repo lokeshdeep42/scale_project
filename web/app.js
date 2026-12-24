@@ -54,13 +54,14 @@ async function viewQueue() {
     }[qFilter]));
     // flagged / query first, then oldest: officers should see the risky ones first
     rows.sort((a, b) => ((b.fraud_flags.length > 0) - (a.fraud_flags.length > 0)) || a.created_at - b.created_at);
-    $("#qt").innerHTML = `<tr><th>Claim</th><th>Policy</th><th>Status</th><th>Proposed</th><th class="num">Payable</th><th>Flags</th><th>Review</th><th>Received</th></tr>` +
+    $("#qt").innerHTML = `<tr><th>Claim</th><th>Policy</th><th>Type</th><th>Status</th><th>Proposed</th><th class="num">Payable</th><th>Flags</th><th>Review</th><th>Received</th></tr>` +
       (rows.map(r => `<tr class="click" data-id="${esc(r.claim_id)}"><td><b>${esc(r.claim_id)}</b></td><td>${esc(r.policy_number)}</td>
+        <td>${r.claim_type === "daycare" ? "day-care" : r.claim_type ? "inpatient" : "-"}</td>
         <td>${r.status === "ready" ? "ready" : `${esc(r.status)} <div class="bar"><i style="width:${Math.round((r.progress || 0) * 100)}%"></i></div><span class="reason">${esc(r.stage || "")}</span>`}${r.error ? `<div class="reason" style="color:var(--bad)">${esc(r.error)}</div>` : ""}</td>
         <td>${r.decision ? chip(r.decision) : "-"}</td><td class="num">${r.payable != null ? inr(r.payable) : "-"}</td>
         <td>${r.fraud_flags.map(f => `<span class="chip flag">${esc(f)}</span>`).join(" ")}</td>
         <td>${r.review_status === "pending" ? (r.status === "ready" ? "<b>pending</b>" : "") : esc(r.review_status) + (r.reviewer ? " by " + esc(r.reviewer) : "")}</td>
-        <td>${fmtT(r.created_at)}</td></tr>`).join("") || `<tr><td colspan=8>No claims.</td></tr>`);
+        <td>${fmtT(r.created_at)}</td></tr>`).join("") || `<tr><td colspan=9>No claims.</td></tr>`);
     document.querySelectorAll("#qt tr.click").forEach(tr => tr.onclick = () => location.hash = "#/claim/" + tr.dataset.id);
   };
   await draw(); timer = setInterval(draw, 3000);
@@ -131,6 +132,17 @@ function renderClaim() {
   const quality = (fr.quality || []).map(q => `<div class="warnbox">${esc(q.type)}: ${esc(q.detail)}</div>`).join("");
   const cites = (r.citations || []).map(k => `<div class="clause"><b>Clause ${esc(k.clause)}</b>${k.source === "overlay" ? " (change request)" : ""}: ${esc(k.quote)}</div>`).join("");
   const reviewed = c.review_status !== "pending";
+  // M7: claim type (inpatient / day-care) and hospital network status, which the officer can set when it is unknown
+  const typeLabel = r.claim_type === "daycare" ? "Day-care" : r.claim_type === "inpatient" ? "Inpatient" : "-";
+  const proc = r.procedure_type && r.procedure_type !== "inpatient" ? ` (${esc(r.procedure_type)})` : "";
+  const net = c.network == null ? "unknown" : c.network ? "in network" : "non-network";
+  const netSrc = { submitted: "as submitted", "network list": "from Starr's network list", officer: "set by officer" }[r.network_source || c.network_source] || "";
+  const openItems = (adj.open_items || []).map(t => `<div class="warnbox">${esc(t)}</div>`).join("");
+  const typeCard = `<div class="kv" style="margin-top:10px">
+      <div class="k">Claim type</div><div><b>${typeLabel}</b>${proc} <span class="reason">rules ${esc(r.rules_version || c.rules_version || "-")}</span></div><div>${srcLink(ex.care_note_src, "day-care note")}</div>
+      <div class="k">Hospital</div><div>${esc(r.hospital || ex.hospital || "-")} &middot; <b>${net}</b> <span class="reason">${esc(netSrc)}</span></div>
+      <div><select id="netv"><option value="true" ${c.network === 1 ? "selected" : ""}>in network</option><option value="false" ${c.network === 0 ? "selected" : ""}>non-network</option></select>
+        <button class="btn alt" id="netgo">${c.network == null ? "Set network status" : "Change"}</button></div></div>${openItems}`;
   view.innerHTML = `
   <div class="row"><h1>${esc(c.claim_id)}</h1> ${chip(eff)} <span class="big">${inr(effp)}</span> <span class="sub">of ${inr(adj.billed)} billed</span>
     <span class="right row"><button class="btn alt" id="push">Push to core</button><button class="btn alt" id="recon">Reconcile</button><button class="btn alt" id="reproc">Re-run</button></span></div>
@@ -139,7 +151,8 @@ function renderClaim() {
    <div class="card"><h2>Decision</h2>
      <p>${esc(r.explanation || "")}</p>
      <div class="row">${reviewed ? `<span class="chip ${esc(c.review_status)}">${esc(c.review_status)} by ${esc(c.reviewer)}</span>` : `<button class="btn" id="approve">Approve system decision</button><button class="btn alt" id="ovbtn">Override...</button>`}
-       <span class="sub">System proposed ${chip(c.decision)} ${inr(c.payable)} &middot; plan ${esc(r.plan || "-")} &middot; type ${esc(c.claim_type || "-")}</span></div>
+       <span class="sub">System proposed ${chip(c.decision)} ${inr(c.payable)} &middot; plan ${esc(r.plan || "-")} &middot; type ${esc(typeLabel)}</span></div>
+     ${typeCard}
      <div id="ovform" hidden style="margin-top:10px"><div class="row"><select id="ovd">${["approve", "partial", "reject", "query"].map(d => `<option ${d === eff ? "selected" : ""}>${d}</option>`).join("")}</select>
        <label>Payable <input id="ovp" type="number" min="0" value="${effp ?? 0}" style="width:120px"></label></div>
        <textarea id="ovr" placeholder="Reason for override (required, logged)"></textarea><button class="btn danger" id="ovgo">Record override</button></div></div>
@@ -168,6 +181,10 @@ function renderClaim() {
   act("#push", async () => { const x = await api(`/api/claims/${c.claim_id}/push?officer=${encodeURIComponent(officer() || "officer")}`, { method: "POST" }); toast("Core: " + x.status + " " + (x.reference || "")); viewClaim(c.claim_id); });
   act("#recon", async () => { const x = await api(`/api/claims/${c.claim_id}/reconcile`, { method: "POST" }); toast("Reconcile: " + x.verdict + (x.problems.length ? " - " + x.problems.join("; ") : "")); viewClaim(c.claim_id); });
   act("#reproc", async () => { await api(`/api/claims/${c.claim_id}/reprocess`, { method: "POST" }); viewClaim(c.claim_id); });
+  act("#netgo", async () => {
+    if (!need()) return; const reason = prompt("Reason (logged), e.g. 'checked provider list'"); if (!reason) return;
+    const x = await api(`/api/claims/${c.claim_id}/network`, { method: "POST", json: { officer: officer(), network: $("#netv").value === "true", reason } });
+    toast(`Recomputed: ${x.before.decision} ${x.before.payable} -> ${x.after.decision} ${x.after.payable}`); viewClaim(c.claim_id); });
   view.querySelectorAll("[data-edit]").forEach(el => el.onclick = async () => {
     if (!need()) return; const target = el.dataset.edit; const v = prompt("Corrected value for " + target + (target.startsWith("line:") ? " (amount)" : "")); if (v == null || v === "") return;
     const reason = prompt("Reason for correction (logged)"); if (!reason) return;

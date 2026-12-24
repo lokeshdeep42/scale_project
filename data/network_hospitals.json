@@ -1,0 +1,14 @@
+{
+  "_doc": "Starr's provider network, used to decide the hospital-network status of claims uploaded in the workbench (the eval hook sends it with each claim). Names match case- and punctuation-insensitively. A hospital in neither list is 'unknown' and the officer sets it. DEMO DATA: Starr has not shared its real network list; these are the fictional hospitals of the change-request eval pack (evals/cr_pack). Replace with the provider team's list.",
+  "in_network": [
+    "Lotus Meadow Eye Hospital"
+  ],
+  "out_of_network": [
+    "Greenfield Harbor Hospital",
+    "Amberleaf Kidney Hospital",
+    "Coral Ridge Vision Hospital",
+    "Maplestone Eye Institute",
+    "Riverstone General Hospital",
+    "Cedar Hollow Hospital"
+  ]
+}

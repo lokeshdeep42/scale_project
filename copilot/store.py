@@ -49,12 +49,24 @@ CREATE TABLE IF NOT EXISTS chat(
 """
 
 
+# Additive migrations for databases created by an earlier release: new nullable columns only, never a rewrite,
+# so claims already queued or decided keep their rows untouched (see docs/CHANGE_REQUEST.md, rollout).
+MIGRATIONS = [
+    ("claims", "network_source", "TEXT"),   # where the hospital-network status came from: submitted | network list | officer
+    ("claims", "rules_version", "TEXT"),    # rule set the decision was made under (2026.0, 2027.1, ...)
+]
+
+
 class Store:
     def __init__(self, path: Path):
         self.path = str(path)
         self._local = threading.local()
         with self.conn() as c:
             c.executescript(SCHEMA)
+            for table, col, typ in MIGRATIONS:
+                have = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
+                if col not in have:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
 
     def conn(self) -> sqlite3.Connection:
         c = getattr(self._local, "c", None)
