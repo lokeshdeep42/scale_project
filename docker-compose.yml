@@ -1,0 +1,32 @@
+# On-prem install:  cp .env.example .env  (fill CORE_USER / CORE_PASSWORD)  then  docker compose up -d --build
+# See docs/DEPLOY.md, "Docker Compose (on-prem)".
+name: starr-copilot
+
+services:
+  copilot:
+    build: .
+    image: starr-copilot:1.1.0
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Container paths win over the local-run paths in .env
+      COPILOT_DATA_DIR: /data
+      COPILOT_POLICIES_DIR: /app/data/policies
+      COPILOT_POLICY_OVERLAY: /app/data/policy_overlay.json
+      COPILOT_NETWORK_HOSPITALS: /app/data/network_hospitals.json
+    ports:
+      # This machine only by default. Set COPILOT_BIND=0.0.0.0 in .env to serve the office network (set WORKBENCH_TOKEN too).
+      - "${COPILOT_BIND:-127.0.0.1}:${COPILOT_PORT:-8000}:8000"
+    volumes:
+      - copilot-data:/data
+      # Policy wordings, dated rules and the network-hospital list: edit on the host, then `docker compose restart`
+      - ./data:/app/data:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  copilot-data:

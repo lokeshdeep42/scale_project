@@ -16,7 +16,10 @@ boxes -> member data from the core -> fraud signals -> a pure-Python rules engin
 the policy wording text and cites the clause for every deduction. An LLM is optional and fenced: it may label an unknown line,
 point at clauses and phrase explanations, never compute an amount or decide. Everything is audited in a hash-chained log.
 
-## Run it (no Docker needed)
+## Run it
+
+With Docker: `cp .env.example .env`, fill `CORE_USER` / `CORE_PASSWORD`, then `docker compose up -d --build`
+(details: [docs/DEPLOY.md](docs/DEPLOY.md#docker-compose-on-prem)). Without Docker:
 
 Needs Python 3.11 or 3.12 (the OCR engine has no 3.13 wheels yet).
 
@@ -70,8 +73,8 @@ log with every approve, override, correction and push.
 | G1 reproducible evals | Done | `evals/`, [docs/EVALS.md](docs/EVALS.md) |
 | G2 audit trail | Done, hash-chained with a verify endpoint | `copilot/store.py`, `GET /api/audit/verify` |
 | Bonus: officer chat grounded on one claim | Done (retrieval and templates; LLM optional) | `POST /api/claims/{id}/chat` |
-| Bonus: handwritten Hindi | Not done | |
-| Bonus: Docker Compose on-prem | Not done | |
+| Bonus: handwritten Hindi | Not done: the local OCR models do not read Devanagari. Next step would be a vision model hosted in India | |
+| Bonus: Docker Compose on-prem | Done: `docker compose up -d --build`; OCR runs with no internet | `docker-compose.yml`, [docs/DEPLOY.md](docs/DEPLOY.md#docker-compose-on-prem) |
 | Public deployment | Live at http://150.230.143.98 (Oracle Cloud Always Free, Hyderabad; eval hook on). Small free VM: about 1 to 1.5 min per claim | [docs/DEPLOY.md](docs/DEPLOY.md) |
 
 ## Evaluation hook (exact contract)
@@ -131,6 +134,7 @@ reports in `evals/results/`.
 | 22 Dec | Deployment scripts: Oracle Cloud provisioning, Hugging Face Spaces Dockerfile | Syntax checks; the live deployment is still open |
 | 23 Dec | Install fixes (Python pin, test dependency), `.env.example`, README sections, a first draft of ARCHITECTURE.md | Full test suite on Python 3.12 with the claims pack; the app started from `.env.example`; architecture claims checked against the code |
 | 24 Dec | M7 change request: versioned rules, day-care and network co-pay in the engine, officer network control, the 8 eval documents and their generator, CHANGE_REQUEST.md; an Oracle Cloud launcher script | Expected amounts worked out by hand from the wordings before running; unit + end-to-end tests; before/after evals; full 60-claim regression against the gold set |
+| 24 Dec | Docker Compose install; found and switched off onnxruntime's default telemetry | Built and run locally: health, three M7 claims, restart, backup, offline OCR; telemetry connections counted before (3) and after (0). The SOAP login was not exercised from the container |
 
 **Where AI is deliberately not used in the product:** payable amounts, decisions, fraud flags, eligibility and waiting periods
 come from deterministic, tested code. The optional LLM may only label unknown bill lines, point at clauses, phrase

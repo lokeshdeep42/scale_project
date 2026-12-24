@@ -1,6 +1,37 @@
 # Deployment
 
-The app is one process (API + workers + static workbench) with a SQLite file and a data directory. No Docker is required.
+The app is one process (API + workers + static workbench) with a SQLite file and a data directory. Docker is optional.
+
+## Docker Compose (on-prem)
+
+For a server inside Starr's own network. Needs Docker with Compose v2, 2 vCPU and 2 GB of RAM or more.
+
+```bash
+git clone https://github.com/lokeshdeep42/scale_project && cd scale_project
+cp .env.example .env            # fill CORE_USER / CORE_PASSWORD; put a value containing $ in single quotes
+docker compose up -d --build
+docker compose ps               # "healthy" after a few seconds
+curl http://127.0.0.1:8000/healthz
+```
+
+For an on-prem install also change these in `.env`: `ENABLE_EVAL_HOOK=0` (the hook has no login), `WORKBENCH_TOKEN=<long random
+value>`, and `COPILOT_BIND=0.0.0.0` so officers' machines can reach it (the default is this machine only). It serves plain HTTP:
+put Starr's TLS proxy in front.
+
+| Task | Command |
+|---|---|
+| Logs | `docker compose logs -f` |
+| Change policy wordings, dated rules or the network-hospital list | edit `data/` on the host (mounted read-only), then `docker compose restart` |
+| Upgrade | `git pull && docker compose up -d --build`; claims are kept and unfinished ones are re-queued |
+| Back up | `docker compose stop`, then `docker compose cp copilot:/data ./backup`, then `docker compose start` |
+| Uninstall | `docker compose down` keeps the claims; `docker compose down -v` **deletes them for good** |
+
+- **Data** lives in the `copilot-data` volume: database, audit log, uploads, page images and OCR cache.
+- **Network:** the container only needs to reach the SOAP core (`CORE_URL`). OCR models are inside the image and onnxruntime's
+  usage telemetry is switched off. Building the image needs internet; for a server without it, build elsewhere and move the image
+  with `docker save starr-copilot:1.1.0` / `docker load`, then `docker compose up -d --no-build`.
+- **Hardening:** unprivileged user, read-only root filesystem, all capabilities dropped, no privilege escalation.
+- **One instance only:** SQLite and the in-process queue mean this scales up (`COPILOT_WORKERS`), not out.
 
 ## Anywhere with Python 3.11+ (VM, Render, Railway, Fly machine, EC2)
 
@@ -27,8 +58,8 @@ service user, writes secrets to `/etc/starr-copilot.env` (mode 640, never in git
 fronts it with Caddy (HTTPS when `DOMAIN` is set), and opens 80/443 in the host firewall. Re-running is safe.
 
 1. Create an Always Free instance in the tenancy's home region (`ap-hyderabad-1` or `ap-mumbai-1`; A1 is free only there):
-   shape `VM.Standard.A1.Flex`, 2-4 OCPU, 12-24 GB RAM, Ubuntu image, your SSH key. (The 1 GB x86 `E2.1.Micro` shape is too
-   small for the OCR models.) A1 is often "Out of capacity"; instead of retrying in the console, run
+   shape `VM.Standard.A1.Flex`, 2-4 OCPU, 12-24 GB RAM, Ubuntu image, your SSH key. (The 1 GB x86 `E2.1.Micro` shape,
+   launched by `scripts/deploy/oci_launch_micro.py`, works with the swap file the setup script adds, but takes 1 to 1.5 min per claim.) A1 is often "Out of capacity"; instead of retrying in the console, run
    `scripts/deploy/oci_launch_a1.py` (needs `pip install oci` and an API key in `~/.oci/config`). It creates the VCN, internet
    gateway, route, ingress 80/443 and a public subnet once, then retries the launch every 60-90 s (2/12, then 1/6) and prints
    the public IP. It refuses non-free shapes and non-home regions. With the script, step 2 is already done.
@@ -45,13 +76,14 @@ sudo DOMAIN=<name>.duckdns.org bash scripts/deploy/oracle_setup.sh   # omit DOMA
 5. Verify: `curl https://<host>/healthz`, then the hook call from the Verify section above.
 6. Later: `sudo bash /opt/starr-copilot/scripts/deploy/oracle_setup.sh update` pulls `main` and restarts.
 
-Logs: `journalctl -u starr-copilot -f`. The hook stays unauthenticated by design; the workbench API needs the bearer token.
+Logs: `journalctl -u starr-copilot -f`. The hook stays unauthenticated by design; the workbench API needs the bearer token
+while `WORKBENCH_TOKEN` is set. The live demo has it cleared so reviewers can open the workbench without one.
 
 ## Hugging Face Spaces (free, demo environment)
 
 Files: `deploy/huggingface/Dockerfile` and `deploy/huggingface/README.md` (the Space card). The Space repo contains only those two
-files; the Dockerfile clones this public repository at build time, so no credentials or code are copied by hand. (A Dockerfile is
-used here only because Spaces require one; it is not the on-prem Docker Compose bonus.)
+files; the Dockerfile clones this public repository at build time, so no credentials or code are copied by hand. (The on-prem
+install uses the `Dockerfile` in the repo root instead.)
 
 1. Create a Space: SDK **Docker**, hardware **CPU basic (free, 16 GB)**, visibility Public.
 2. Add the two files at the Space repo root (web editor: Files > Add file > Create a new file), with `README.md` and `Dockerfile` content from `deploy/huggingface/`.

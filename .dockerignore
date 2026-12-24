@@ -1,0 +1,8 @@
+# Only what the image needs: no secrets, no claims, no local state.
+*
+!requirements.txt
+!copilot
+!web
+!data
+**/__pycache__
+**/*.pyc

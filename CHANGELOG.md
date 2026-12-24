@@ -1,5 +1,14 @@
 # Changelog
 
+## Packaging: Docker Compose install, OCR telemetry off (2026-12-24)
+
+- `Dockerfile`, `docker-compose.yml`, `.dockerignore`: on-prem install built from the checkout. Claims live in a named volume,
+  policy data is mounted read-only from the host, and the container is unprivileged with a read-only root filesystem.
+  See [docs/DEPLOY.md](docs/DEPLOY.md).
+- Fix: onnxruntime (the OCR runtime) contacts a Microsoft telemetry endpoint by default. `copilot/ocr.py` now switches that off
+  for every way of running the app. Measured on one OCR run: 3 connections before, 0 after, same OCR output.
+- `.env.example`: added `COPILOT_NETWORK_HOSPITALS`, `COPILOT_BIND` and `COPILOT_PORT`.
+
 ## 1.1.0 - M7 change request: day-care claims, non-network co-pay (shipped 2026-12-24)
 
 **Why:** Starr Health approved two rule changes for the 2027 policy year, for claims admitted on or after 1 Jan 2027.
