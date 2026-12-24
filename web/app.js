@@ -130,6 +130,10 @@ function renderClaim() {
   const flags = (fr.flags || []).map(f => `<div class="flagbox"><b>${esc(f.flag)}</b> <span class="reason">clause ${esc(f.clause)}</span><div>${esc(f.detail)}</div>
       <div>${(f.evidence || []).filter(e => e && e.page_id).map((e, i) => srcLink(e, "evidence " + (i + 1))).join(" ")}</div></div>`).join("");
   const quality = (fr.quality || []).map(q => `<div class="warnbox">${esc(q.type)}: ${esc(q.detail)}</div>`).join("");
+  const HI = { patient_name: "Patient", date: "Date", age: "Age", diagnosis: "Diagnosis" };
+  const hindi = (ex.hindi || []).map(h => `<div class="card"><h2>Hindi page: ${esc(h.file)} <span class="reason">read by ${esc(h.reader)}, for you to check; not used in the decision</span></h2>
+      <div class="kv">${Object.entries(h.fields || {}).map(([k, f]) => `<div class="k">${esc(HI[k] || k)}</div><div lang="hi">${esc(f.value)}</div><div>${srcLink(f.src)}</div>`).join("")}</div>
+      <p lang="hi">${h.lines.map(l => `${esc(l.text)} ${srcLink(l.src)}`).join("<br>")}</p></div>`).join("");
   const cites = (r.citations || []).map(k => `<div class="clause"><b>Clause ${esc(k.clause)}</b>${k.source === "overlay" ? " (change request)" : ""}: ${esc(k.quote)}</div>`).join("");
   const reviewed = c.review_status !== "pending";
   // M7: claim type (inpatient / day-care) and hospital network status, which the officer can set when it is unknown
@@ -161,6 +165,7 @@ function renderClaim() {
      ${kv("Patient", fields.patient_name, "patient_name")}${kv("Admission", fields.admission_date, "admission_date")}${kv("Discharge", fields.discharge_date, "discharge_date")}${kv("Diagnosis", fields.diagnosis, "diagnosis")}
      <div class="k">Total billed</div><div>${inr(fields.total_billed && fields.total_billed.value)} <span class="reason">sum of line items</span></div><div>${(ex.printed_totals || []).map(p => srcLink(p.src, "printed total " + Number(p.value).toLocaleString("en-IN"))).join(" ")}</div>
      <div class="k">Policy</div><div>${esc(c.policy_number)}${c.core ? ` &middot; ${esc(c.core.plan)} &middot; SI ${inr(c.core.sum_insured)} &middot; first start ${esc(c.core.first_policy_start)}` : ""}</div><div></div></div></div>
+   ${hindi}
    <div class="card"><h2>Line-by-line payable</h2><table><tr><th>Item</th><th class="num">Billed</th><th class="num">Payable</th><th>Why</th></tr>${lineRows}
      <tr><td><b>Total</b></td><td class="num"><b>${Number(adj.billed || 0).toLocaleString("en-IN")}</b></td><td class="num"><b>${Number(adj.payable || 0).toLocaleString("en-IN")}</b></td><td class="reason">after sub-limits / co-pay below</td></tr></table></div>
    <div class="card"><h2>How the number was reached</h2><table><tr><th>Step</th><th class="num">Before</th><th class="num">After</th><th>Clause</th></tr>${steps || "<tr><td colspan=4>No deductions.</td></tr>"}</table>

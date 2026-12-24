@@ -69,7 +69,7 @@ Principle: **personal health data and policy data never leave India, and never l
 | Layer | Approach |
 |---|---|
 | Compute and storage | Deploy in an Indian region (AWS ap-south-1 Mumbai / Azure Central India) inside Starr's own account/VPC, or on-prem. Page images, OCR output and the database live on an encrypted volume in-region. |
-| OCR | Local model (default). No third-party call. |
+| OCR | Local model (default). No third-party call. An optional Hindi reader (off by default) sends unreadable pages to an external service; only with Starr's approval, see [HINDI.md](HINDI.md). |
 | LLM | Off by default. If enabled: Claude on Amazon Bedrock pinned to `ap-south-1` via VPC endpoint (no public internet path), sending *extracted text and clause text only, never page images*. The public Anthropic API is refused by code unless explicitly overridden for non-production use. Prompt/response logging is disabled at the provider; we log hashes and token counts only. |
 | Core system | Already Starr's; reached over TLS (private link in production). |
 | Minimisation | LLM prompts carry no name/ID where the task doesn't need it; the chat feature sends one claim's documents only. |
@@ -132,11 +132,11 @@ Principle: **personal health data and policy data never leave India, and never l
 | Over-reliance ("automation bias") | Officer must actively approve; sampled QA of straight-through claims; override reasons reviewed weekly. |
 | Core system slow/unavailable/session churn | Session refresh, bounded retries, outbox + idempotent RequestId, reconciliation; claims degrade to `query` rather than guessing. |
 | Policy changes mid-week (the client will change scope) | Parameters live in the wording/overlay, not in code; change = overlay + gold cases + eval re-run (demonstrated in the CR). |
-| Residency / privacy breach | In-region deployment, LLM off by default and Bedrock-Mumbai-only when on, no images to models, access logged. |
+| Residency / privacy breach | In-region deployment, LLM off by default and Bedrock-Mumbai-only when on, no images to models (the optional Hindi reader is off by default), access logged. |
 | Model drift or prompt injection through documents | The model never sets amounts/decisions; its output is validated; document text is treated as data. |
 | Scope: cross-claim fraud needs history | Fingerprint store seeded with the sample pack and grows with every claim; production moves it to a shared database. |
 
 ## 7. What is built in this repository vs planned
 
 Built and tested: ingestion/OCR/classification/extraction with source boxes, async queue with retries and progress, rules engine, fraud signals, officer workbench, SOAP adapter with outbox/reconcile, hash-chained audit, evals, change-request mechanism, optional fenced LLM layer.
-Planned for production hardening: SSO/RBAC, Postgres + a managed queue, a vision-LLM second-opinion pass for low-confidence pages and handwritten Hindi, encrypted object storage, load testing at 40k/month (about 55 claims/hour peak-average; one 2-vCPU worker handles roughly 250 claims/hour at current OCR speed).
+Planned for production hardening: SSO/RBAC, Postgres + a managed queue, an approved in-India or self-hosted reader for handwritten Hindi (an optional Sarvam reader is built, off by default), encrypted object storage, load testing at 40k/month (about 55 claims/hour peak-average; one 2-vCPU worker handles roughly 250 claims/hour at current OCR speed).

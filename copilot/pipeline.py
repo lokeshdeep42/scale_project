@@ -26,8 +26,9 @@ from typing import Callable
 from .assemble import assemble, dedupe_docs
 from .config import Settings
 from .core_soap import CoreClient, CoreError
-from .extract import DocResult, extract_page
+from .extract import DocResult, extract_page, plausible_name
 from .fraud import bill_fingerprints, detect
+from .hindi import LOW_CONF, HindiReader, ReaderError, needs_reading, read_page
 from .llm import LLMClient, LlmUse, NullLLM, explain, interpret_clauses, label_unknown_lines
 from .ocr import PageImage, ocr_file, sha256_file
 from .policy import PlanRules, RuleBook, load_rulebook, plan_key_from_core
@@ -48,11 +49,12 @@ class Transient(Exception):
 
 class Pipeline:
     def __init__(self, settings: Settings, store: Store, core: CoreClient | None = None, llm: LLMClient | None = None,
-                 today: date | None = None, sleep: Callable[[float], None] = time.sleep):
+                 today: date | None = None, sleep: Callable[[float], None] = time.sleep, hindi: HindiReader | None = None):
         self.s = settings
         self.store = store
         self.core = core
         self.llm = llm or NullLLM()
+        self.hindi = hindi
         self.today = today or date.today()
         self._sleep = sleep
         self.q: queue.Queue[str] = queue.Queue()
@@ -231,12 +233,20 @@ class Pipeline:
         for d in dropped:
             self.store.audit(claim_id, "system", "system", "duplicate_page_dropped", d)
 
+        # ---- 2b. pages the local OCR could not read (Hindi): optional, advisory second reader ----------------------
+        kept = {d.page_id: d for d in docs}
+        unread = [p for p in pages if p.page_id in kept and needs_reading(p)]
+        hindi: list[dict] = []
+        if unread:
+            hindi = self._step(claim_id, run, "hindi_reader", lambda: self._read_hindi(claim_id, unread, kept, quality), progress=0.6)
+
         # ---- 3. policy / member from the core system ------------------------------------------------------------
         core_rec = self._step(claim_id, run, "core_policy", lambda: self._policy(c["policy_number"], quality), progress=0.65)
 
         extraction = assemble(docs, core_rec)
         extraction["dropped_duplicates"] = dropped
         extraction["unreadable_files"] = bad_files
+        extraction["hindi"] = hindi
 
         # ---- 4. fraud + quality signals ---------------------------------------------------------------------------
         bill_files = {d.file for d in docs if d.doc_type == "bill"}
@@ -263,6 +273,42 @@ class Pipeline:
         return result
 
     # ------------------------------------------------------------------ helpers
+    def _read_hindi(self, claim_id: str, unread: list[PageImage], docs: dict[str, DocResult], quality: list[dict]) -> list[dict]:
+        """Read the pages the local OCR could not.  Every page sent out is audited; no failure here fails the claim."""
+        out: list[dict] = []
+        cache = self.s.data_dir / "ocr_cache"
+        problem = "" if self.hindi else "no Hindi reader is configured"
+        for i, p in enumerate(dict((p.page_id, p) for p in unread).values()):
+            # Scraps the local OCR made of a Hindi name ("3") are not evidence of a name mismatch.  A name it did read
+            # clearly stays in the fraud check, also on a page that is otherwise hard to read.
+            name = docs[p.page_id].fields.get("patient_name")
+            if name and (name.get("conf", 0) < LOW_CONF or not plausible_name(name.get("value"))):
+                del docs[p.page_id].fields["patient_name"]
+                docs[p.page_id].notes.append("patient name unreadable by the local OCR")
+            where = f"{p.file} page {p.page_no}"
+            if not problem and i >= self.s.hindi_max_pages:
+                problem = f"limit of {self.s.hindi_max_pages} pages per claim reached"
+            if not problem:
+                if not (cache / f"{p.page_id}.{self.hindi.name}.json").exists():
+                    self.store.audit(claim_id, "system", "system", "page_sent_to_hindi_reader",
+                                     {"file": p.file, "page_no": p.page_no, "page_id": p.page_id, "reader": self.hindi.name})
+                try:
+                    r = read_page(self.hindi, p, cache)
+                    if r:
+                        out.append(r)
+                        quality.append({"type": "hindi_page", "page_id": p.page_id,
+                                        "detail": f"{where} is in Hindi, read by {r['reader']}. Check it: it was not used in the decision"})
+                    else:
+                        quality.append({"type": "unread_page", "page_id": p.page_id, "detail": f"{where} is hard to read and holds no Hindi text"})
+                    continue
+                except Exception as e:           # and do not keep trying the other pages against a reader that is down
+                    problem = f"{self.hindi.name} failed: {e}" if isinstance(e, ReaderError) else f"{self.hindi.name} failed: {type(e).__name__}"
+                    log.warning("hindi reader failed on %s: %s", p.page_id, problem)
+                    self.store.audit(claim_id, "system", "system", "hindi_reader_failed", {"page_id": p.page_id, "error": problem})
+            quality.append({"type": "unread_page", "page_id": p.page_id,
+                            "detail": f"{where} could not be read locally, it may be handwritten Hindi ({problem}). Read it yourself"})
+        return out
+
     def _policy(self, policy_number: str, quality: list[dict]) -> dict | None:
         cached = self.store.cached_policy(policy_number, 3600)
         if cached:
@@ -364,12 +410,13 @@ class Pipeline:
             "total_billed": F.get("total_billed", {}).get("value"),
         }
         explanation = explain({**adj_dict, "reasons": reasons, "decision": decision, "payable": payable}, flags, self.llm, adj_ctx and adj_ctx["plan"], use)
-        # ---- cost model (INR): compute + LLM tokens; OCR/rules are local
+        # ---- cost model (INR): compute + LLM tokens + pages read by the Hindi reader; OCR/rules are local
         # worker-seconds consumed: OCR time (recorded with the cached OCR, so it is honest on re-runs) plus every other step
         others = sum(st["ms"] for st in self.store.steps(claim_id) if st["step"] not in ("ingest_ocr",)) / 1000.0
         cpu_s = self._ocr_seconds.get(claim_id, 0.0) + others
         llm_inr = (use.input_tokens * LLM_PRICE_USD_PER_M["input"] + use.output_tokens * LLM_PRICE_USD_PER_M["output"]) / 1e6 * self.s.inr_per_usd
-        cost = round(cpu_s * self.s.compute_inr_per_cpu_second + llm_inr, 4)
+        hindi_inr = len(ex.get("hindi") or []) * self.s.hindi_inr_per_page
+        cost = round(cpu_s * self.s.compute_inr_per_cpu_second + llm_inr + hindi_inr, 4)
         result = {
             "decision": decision, "payable_amount": payable, "fields": fields, "fraud_flags": flag_names,
             "reasons": reasons, "clauses": adj_dict.get("clauses", []), "citations": adj_dict.get("citations", []),
@@ -453,10 +500,11 @@ class Pipeline:
         ex2 = assemble(docs, core_rec)
         ex2["dropped_duplicates"] = ex.get("dropped_duplicates", [])
         ex2["unreadable_files"] = ex.get("unreadable_files", [])
+        ex2["hindi"] = ex.get("hindi", [])
         hashes = {f["name"]: f["sha256"] for f in self.store.files(claim_id)}
         bill_files = {d.file for d in docs if d.doc_type == "bill"}
         fraud = detect(docs, ex2, core_rec, self.store, claim_id, self.today, {k: v for k, v in hashes.items() if k in bill_files})
-        fraud["quality"] += [q for q in (c.get("fraud") or {}).get("quality", []) if q["type"] in ("unreadable_file", "core_unavailable", "policy_not_found")]
+        fraud["quality"] += [q for q in (c.get("fraud") or {}).get("quality", []) if q["type"] in ("unreadable_file", "core_unavailable", "policy_not_found", "hindi_page", "unread_page")]
         use = LlmUse()
         adj_ctx, adj = self._adjudicate(claim_id, ex2, core_rec, docs, use, c)
         result = self._finalize(claim_id, ex2, fraud, adj, adj_ctx, core_rec, use, time.process_time())

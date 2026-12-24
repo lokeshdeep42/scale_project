@@ -43,9 +43,15 @@ class Settings:
     core_auto_push: bool = field(default_factory=lambda: _flag("CORE_AUTO_PUSH"))
 
     # --- extraction -----------------------------------------------------------
-    # ocr engine: "rapidocr" (local, no data leaves the box). A vision-LLM engine is planned, not implemented.
+    # ocr engine: "rapidocr" (local, no data leaves the box).
     ocr_engine: str = field(default_factory=lambda: os.environ.get("OCR_ENGINE", "rapidocr"))
     ocr_dpi: int = field(default_factory=lambda: int(os.environ.get("OCR_DPI", "170")))
+    # Optional second reader for Hindi pages: "none" | "sarvam" (external service, advisory output only; see hindi.py)
+    hindi_reader: str = field(default_factory=lambda: os.environ.get("HINDI_READER", "none"))
+    sarvam_api_key: str = field(default_factory=lambda: os.environ.get("SARVAM_API_KEY", ""), repr=False)
+    hindi_max_pages: int = field(default_factory=lambda: int(os.environ.get("HINDI_MAX_PAGES", "5")))      # per claim
+    hindi_timeout_s: float = field(default_factory=lambda: float(os.environ.get("HINDI_TIMEOUT_S", "60")))  # per page
+    hindi_inr_per_page: float = field(default_factory=lambda: float(os.environ.get("HINDI_INR_PER_PAGE", "0.5")))
 
     # --- LLM (optional) -------------------------------------------------------
     # provider: "none" | "anthropic" | "bedrock" (ap-south-1 Mumbai for residency)

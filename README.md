@@ -11,7 +11,7 @@ number links to its source page**, and pushes the officer's decision to the lega
 
 ## Design in one paragraph
 
-Deterministic core, probabilistic edges. OCR (local, no page leaves the box) -> geometry-aware extraction with per-field source
+Deterministic core, probabilistic edges. OCR (local; no page leaves the box unless the optional Hindi reader is switched on) -> geometry-aware extraction with per-field source
 boxes -> member data from the core -> fraud signals -> a pure-Python rules engine over `Decimal` that reads its parameters from
 the policy wording text and cites the clause for every deduction. An LLM is optional and fenced: it may label an unknown line,
 point at clauses and phrase explanations, never compute an amount or decide. Everything is audited in a hash-chained log.
@@ -40,6 +40,7 @@ Every variable is listed with a comment in [.env.example](.env.example); the mai
 | `CORE_URL`, `CORE_USER`, `CORE_PASSWORD` | sandbox URL, empty | SOAP core; credentials come from the environment only |
 | `CORE_AUTO_PUSH` | off | push every proposed decision to the core automatically (the hook/officers can also push explicitly) |
 | `OCR_ENGINE` | `rapidocr` | local OCR |
+| `HINDI_READER`, `SARVAM_API_KEY` | `none`, empty | `sarvam` sends pages the local OCR cannot read to an external service ([docs/HINDI.md](docs/HINDI.md)) |
 | `LLM_PROVIDER` | `none` | `bedrock` (Mumbai, `ap-south-1`) enables the fenced LLM features; the product works without it |
 | `COPILOT_WORKERS` | 2 | pipeline worker threads |
 | `COPILOT_DATA_DIR` | `./var` | SQLite DB, uploads, page images, OCR cache |
@@ -73,7 +74,7 @@ log with every approve, override, correction and push.
 | G1 reproducible evals | Done | `evals/`, [docs/EVALS.md](docs/EVALS.md) |
 | G2 audit trail | Done, hash-chained with a verify endpoint | `copilot/store.py`, `GET /api/audit/verify` |
 | Bonus: officer chat grounded on one claim | Done (retrieval and templates; LLM optional) | `POST /api/claims/{id}/chat` |
-| Bonus: handwritten Hindi | Not done: the local OCR models do not read Devanagari. Next step would be a vision model hosted in India | |
+| Bonus: handwritten Hindi | Partly: optional reader (Sarvam, off by default), shown to the officer and never used in a decision. Tested against a stand-in API only; not yet run on the real service or on real handwriting | `copilot/hindi.py`, [docs/HINDI.md](docs/HINDI.md) |
 | Bonus: Docker Compose on-prem | Done: `docker compose up -d --build`; OCR runs with no internet | `docker-compose.yml`, [docs/DEPLOY.md](docs/DEPLOY.md#docker-compose-on-prem) |
 | Public deployment | Live at http://150.230.143.98 (Oracle Cloud Always Free, Hyderabad; eval hook on). Small free VM: about 1 to 1.5 min per claim | [docs/DEPLOY.md](docs/DEPLOY.md) |
 
@@ -135,6 +136,7 @@ reports in `evals/results/`.
 | 23 Dec | Install fixes (Python pin, test dependency), `.env.example`, README sections, a first draft of ARCHITECTURE.md | Full test suite on Python 3.12 with the claims pack; the app started from `.env.example`; architecture claims checked against the code |
 | 24 Dec | M7 change request: versioned rules, day-care and network co-pay in the engine, officer network control, the 8 eval documents and their generator, CHANGE_REQUEST.md; an Oracle Cloud launcher script | Expected amounts worked out by hand from the wordings before running; unit + end-to-end tests; before/after evals; full 60-claim regression against the gold set |
 | 24 Dec | Docker Compose install; found and switched off onnxruntime's default telemetry | Built and run locally: health, three M7 claims, restart, backup, offline OCR; telemetry connections counted before (3) and after (0). The SOAP login was not exercised from the container |
+| 24 Dec | Optional Hindi reader (Sarvam) and a fix for false name mismatches on Hindi pages | Client tested over HTTP against a stand-in written from the published API docs; pipeline tests with a synthetic Hindi page; 60-claim regression. Not run against the real service |
 
 **Where AI is deliberately not used in the product:** payable amounts, decisions, fraud flags, eligibility and waiting periods
 come from deterministic, tested code. The optional LLM may only label unknown bill lines, point at clauses, phrase

@@ -1,0 +1,59 @@
+# Hindi pages (optional reader)
+
+The local OCR reads Latin script only. Pages in Hindi, handwritten or printed, can go to an optional second reader: Sarvam
+Document AI, an external service. **It is off by default.**
+
+**Status:** built and tested against a local stand-in that follows Sarvam's published API. It has not been run against the real
+service, and accuracy on real handwritten Hindi has not been measured. The sample claims pack holds no Hindi pages.
+
+## What happens to a page
+
+1. Every page goes through the local OCR first.
+2. A page counts as unread when two or more lines come back under 80% confidence, or when it has ink but no text. Among the
+   sample-pack pages, English handwriting and phone photos included, no page has more than one such line; the synthetic Hindi
+   pages tried all had two or more.
+3. **Reader off:** the officer sees a note that the page could not be read. Nothing is sent anywhere.
+4. **Reader on:** only that page's image is sent, as `page.jpg`, without the claim id or the file name. The audit log records
+   it first (`page_sent_to_hindi_reader`). The page image itself can of course hold personal and health data.
+5. The officer sees the text, the labelled fields (नाम, दिनांक, आयु, निदान) and a link to each spot on the page. The claim chat
+   can search it, in Hindi.
+
+**The reading never changes a decision.** It is not an input to the fraud checks, the rules or the amount. If the reader is
+down, out of credit or slow (60 s limit per page), the page is reported as unread and the claim goes on.
+
+One related fix applies with the reader off too: scraps the local OCR made of a Hindi name (for example "3") no longer raise a
+false `name_age_mismatch`. A clearly read, different name still does.
+
+## Turn it on
+
+1. Create an account at Sarvam and an API key.
+2. In the account settings, opt out of training on your content (see below).
+3. Set in `.env` (or `/etc/starr-copilot.env` on the VM) and restart:
+
+```
+HINDI_READER=sarvam
+SARVAM_API_KEY=<your key>
+```
+
+`GET /healthz` then shows `"hindi": "sarvam"`. To try a key on one document first (this sends every page of it):
+
+```bash
+SARVAM_API_KEY=... python -m copilot.hindi page.jpg
+```
+
+Cost: INR 0.50 per page before GST when checked on 24 Dec 2026, added to the claim's cost. A page is read once and then cached. At most
+`HINDI_MAX_PAGES` (5) pages are sent per claim. On an open demo anyone who can upload can use up the credit.
+
+## Before using it with real claims
+
+This breaks the "no page image leaves the deployment" default, so Starr should approve it first. What Sarvam's public pages say
+(24 Dec 2026):
+
+| Question | What is published |
+|---|---|
+| Where is data processed? | The [trust center](https://www.sarvam.ai/trust-center) says in India for Indian customers. The [privacy policy](https://www.sarvam.ai/privacy-policy) says data may also be processed abroad. The Document AI docs do not say |
+| How long is it kept? | 45 days by default ([data retention](https://docs.sarvam.ai/doc-ai/resources/data-retention.md)); other pages say 8 or 30 days. Enterprise contracts can set zero |
+| Is it used for training? | By default yes, unless you opt out (privacy policy) |
+
+For production, get India-only processing, zero retention and no training in a contract, or host a Devanagari model inside the
+deployment behind the same interface (`HindiReader` in `copilot/hindi.py`).

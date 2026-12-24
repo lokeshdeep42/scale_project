@@ -27,7 +27,8 @@ put Starr's TLS proxy in front.
 | Uninstall | `docker compose down` keeps the claims; `docker compose down -v` **deletes them for good** |
 
 - **Data** lives in the `copilot-data` volume: database, audit log, uploads, page images and OCR cache.
-- **Network:** the container only needs to reach the SOAP core (`CORE_URL`). OCR models are inside the image and onnxruntime's
+- **Network:** the container only needs to reach the SOAP core (`CORE_URL`), plus `api.sarvam.ai` if the optional
+  [Hindi reader](HINDI.md) is on. OCR models are inside the image and onnxruntime's
   usage telemetry is switched off. Building the image needs internet; for a server without it, build elsewhere and move the image
   with `docker save starr-copilot:1.1.0` / `docker load`, then `docker compose up -d --no-build`.
 - **Hardening:** unprivileged user, read-only root filesystem, all capabilities dropped, no privilege escalation.

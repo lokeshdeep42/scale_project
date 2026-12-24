@@ -1,5 +1,14 @@
 # Changelog
 
+## Optional Hindi reader (2026-12-24)
+
+- `copilot/hindi.py`: pages the local OCR cannot read can go to Sarvam Document AI (`HINDI_READER=sarvam`, off by default). The
+  text is shown to the officer with source links and is searchable in the claim chat. It is never used in fraud checks, rules or
+  amounts, and a reader failure never fails a claim. Not yet run against the real service. See [docs/HINDI.md](docs/HINDI.md).
+- With the reader off, such a page now gets an `unread_page` note instead of passing silently.
+- Fix: scraps the local OCR made of a Hindi name no longer raise a false `name_age_mismatch`.
+- `GET /healthz` reports the Hindi reader.
+
 ## Packaging: Docker Compose install, OCR telemetry off (2026-12-24)
 
 - `Dockerfile`, `docker-compose.yml`, `.dockerignore`: on-prem install built from the checkout. Claims live in a named volume,

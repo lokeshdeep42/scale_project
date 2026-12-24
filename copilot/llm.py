@@ -233,13 +233,16 @@ def chat_answer(llm: LLMClient, question: str, doc_context: str, plan: PlanRules
     return text.strip(), cites
 
 
+_WORD = re.compile(r"[a-z0-9]{3,}|[\u0900-\u097f]{3,}")      # Latin or Devanagari words
+
+
 def chat_fallback(question: str, doc_pages: list[dict], plan: PlanRules, adj: dict) -> tuple[str, list[str]]:
     """Retrieval-only answer when no LLM is configured: surfaces the best matching lines + clauses with citations."""
-    q = set(re.findall(r"[a-z0-9]{3,}", question.lower()))
+    q = set(_WORD.findall(question.lower()))
     scored = []
     for p in doc_pages:
         for ln in p["lines"]:
-            toks = set(re.findall(r"[a-z0-9]{3,}", ln.lower()))
+            toks = set(_WORD.findall(ln.lower()))
             s = len(q & toks)
             if s:
                 scored.append((s, p["page_id"], p["doc_type"], ln))

@@ -21,6 +21,7 @@ from .config import Settings, get_settings
 from .core_soap import CoreClient, CoreError
 from .fetch import FetchError, fetch_all
 from .integration import current_decision, push_decision, reconcile
+from .hindi import make_reader
 from .llm import LlmUse, NullLLM, chat_answer, chat_fallback, make_llm
 from .ocr import ocr_file
 from .pipeline import Pipeline
@@ -71,7 +72,7 @@ class ChatBody(BaseModel):
     officer: str = "officer"
 
 
-def create_app(settings: Settings | None = None, *, core: CoreClient | None = None, llm=None, start_workers: bool = True) -> FastAPI:
+def create_app(settings: Settings | None = None, *, core: CoreClient | None = None, llm=None, hindi=None, start_workers: bool = True) -> FastAPI:
     s = settings or get_settings()
     store = Store(s.data_dir / "copilot.db")
     if core is None and s.core_url:
@@ -83,7 +84,12 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
         except Exception as e:
             log.warning("LLM disabled: %s", e)
             llm = NullLLM()
-    pipe = Pipeline(s, store, core, llm)
+    if hindi is None:
+        try:
+            hindi = make_reader(s)
+        except ValueError as e:
+            log.warning("Hindi reader disabled: %s", e)
+    pipe = Pipeline(s, store, core, llm, hindi=hindi)
     if s.core_auto_push and core is not None:
         def _auto(cid: str) -> None:
             c = store.get_claim(cid)
@@ -115,7 +121,7 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
     @app.get("/healthz")
     def healthz():
         return {"ok": True, "version": __version__, "eval_hook": s.enable_eval_hook, "ocr": s.ocr_engine, "llm": pipe.llm.name,
-                "core": bool(core), "workers": s.workers}
+                "hindi": pipe.hindi.name if pipe.hindi else "none", "core": bool(core), "workers": s.workers}
 
     # --------------------------------------------------------------------------- evaluation hook (exact contract)
     if s.enable_eval_hook:
@@ -322,6 +328,8 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
             for p in ocr_file(f["path"], data_dir=s.data_dir, engine=s.ocr_engine, dpi=s.ocr_dpi):
                 dt = next((d["doc_type"] for d in c["extraction"]["docs"] if d["page_id"] == p.page_id), "document")
                 pages.append({"page_id": p.page_id, "doc_type": dt, "lines": [l.text for l in p.lines]})
+        for h in c["extraction"].get("hindi") or []:
+            pages.append({"page_id": h["page_id"], "doc_type": f"Hindi page, read by {h['reader']}", "lines": [l["text"] for l in h["lines"]]})
         store.add_chat(claim_id, "user", body.question)
         use = LlmUse()
         adj = c["adjudication"]
