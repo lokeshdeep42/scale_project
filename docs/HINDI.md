@@ -3,8 +3,10 @@
 The local OCR reads Latin script only. Pages in Hindi, handwritten or printed, can go to an optional second reader: Sarvam
 Document AI, an external service. **It is off by default.**
 
-**Status:** built and tested against a local stand-in that follows Sarvam's published API. It has not been run against the real
-service, and accuracy on real handwritten Hindi has not been measured. The sample claims pack holds no Hindi pages.
+**Status:** run against the real service on 25 Dec 2026 with three made-up, computer-printed Hindi pages, one of them tilted,
+blurred and grainy like a phone photo, and one computer-generated image of a Hindi note on ruled paper. Every line came back
+exactly right, in about 3 s per page where timed. **Accuracy on real handwritten Hindi has not been measured.** The sample claims pack holds no Hindi pages. The automated tests use a local stand-in, not the
+real service.
 
 ## What happens to a page
 
@@ -16,7 +18,8 @@ service, and accuracy on real handwritten Hindi has not been measured. The sampl
 4. **Reader on:** only that page's image is sent, as `page.jpg`, without the claim id or the file name. The audit log records
    it first (`page_sent_to_hindi_reader`). The page image itself can of course hold personal and health data.
 5. The officer sees the text, the labelled fields (नाम, दिनांक, आयु, निदान) and a link to each spot on the page. The claim chat
-   can search it, in Hindi.
+   can search it, in Hindi. The service often returns a whole page as one block, so the link uses the line positions found by the
+   local OCR. When the two do not find the same number of lines, it highlights the whole block instead of guessing.
 
 **The reading never changes a decision.** It is not an input to the fraud checks, the rules or the amount. If the reader is
 down, out of credit or slow (60 s limit per page), the page is reported as unread and the claim goes on.

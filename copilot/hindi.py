@@ -14,6 +14,7 @@ import json
 import logging
 import re
 import time
+import unicodedata
 import uuid
 from pathlib import Path
 from typing import Callable, Protocol
@@ -146,13 +147,28 @@ def to_lines(blocks: list[dict], page: PageImage) -> list[dict]:
         text = re.sub(r"</t[dh]>", "  ", re.sub(r"</tr>|<br\s*/?>", "\n", b["text"], flags=re.I), flags=re.I)
         rows = [re.sub(r"[ \t]+", " ", x).strip() for x in html.unescape(re.sub(r"<[^>]+>", "", text)).splitlines()]
         rows = [x[:500] for x in rows if x]
-        box = _box(b.get("bbox_norm"))
-        for i, row in enumerate(rows):
-            h = (box[3] - box[1]) / len(rows)
-            bbox = [box[0] * page.width, (box[1] + i * h) * page.height, box[2] * page.width, (box[1] + (i + 1) * h) * page.height]
+        for row, bbox in zip(rows, _row_boxes(_box(b.get("bbox_norm")), len(rows), page)):
             out.append({"text": row, "src": {"page_id": page.page_id, "file": page.file, "page_no": page.page_no,
                                              "bbox": [round(v, 1) for v in bbox], "text": row}})
     return out
+
+
+def _row_boxes(box: list[float], n: int, page: PageImage) -> list[list[float]]:
+    """Pixel boxes for the ``n`` text rows of one block.
+
+    The real service often returns a page as one block.  The local OCR cannot read Hindi but does find where its lines are,
+    so its boxes are used when it saw the same number of rows, one under the other.  Otherwise a small block is split evenly,
+    and for a page-sized one every row points at the whole block rather than at a guessed strip.
+    """
+    x0, y0, x1, y1 = box[0] * page.width, box[1] * page.height, box[2] * page.width, box[3] * page.height
+    seen = sorted((l.bbox for l in page.lines if x0 <= (l.bbox[0] + l.bbox[2]) / 2 <= x1 and y0 <= (l.bbox[1] + l.bbox[3]) / 2 <= y1),
+                  key=lambda v: v[1] + v[3])
+    if len(seen) == n and all(a[3] <= (b[1] + b[3]) / 2 for a, b in zip(seen, seen[1:])):
+        return seen
+    if (box[2] - box[0]) * (box[3] - box[1]) > 0.5:
+        return [[x0, y0, x1, y1]] * n
+    h = (y1 - y0) / max(n, 1)
+    return [[x0, y0 + i * h, x1, y0 + (i + 1) * h] for i in range(n)]
 
 
 def _box(v) -> list[float]:
@@ -165,26 +181,43 @@ def _box(v) -> list[float]:
 
 
 _LABELS = {
-    "patient_name": r"(?:रोगी|मरीज़|मरीज)?\s*(?:का\s+)?नाम",
-    "date": r"दिनांक|तारीख़|तारीख|तिथि",
-    "age": r"आयु|उम्र",
-    "diagnosis": r"निदान|रोग|बीमारी",
+    "patient_name": r"(?:रोगी|मरीज़|मरीज)?\s*(?:का\s+)?नाम|(?:patient(?:'s)?\s+)?name",
+    "date": r"दिनांक|तारीख़|तारीख|तिथि|date",
+    "age": r"आयु|उम्र|age",
+    "diagnosis": r"निदान|रोग|बीमारी|diagnosis",
 }
 
 
 def label_fields(lines: list[dict]) -> dict[str, dict]:
-    """``label: value`` pairs for the usual Hindi labels.  Values stay in the original script; only dates become ISO."""
+    """``label: value`` pairs for the usual Hindi (or English) labels.  Values stay as written; only dates become ISO."""
     out: dict[str, dict] = {}
     for l in lines:
         for key, pat in _LABELS.items():
-            m = re.match(rf"\s*(?:{pat})\s*[:：\-–]\s*(.+)", l["text"])
+            m = re.match(rf"\s*(?:{pat})\s*[:：\-–]\s*(.+)", l["text"], re.I)
             if m and key not in out:
                 v = m.group(1).strip()
                 if key == "date":
-                    d = re.search(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})", v.translate(_DIGITS))
-                    v = f"{d.group(3)}-{int(d.group(2)):02d}-{int(d.group(1)):02d}" if d else v
+                    v = _iso_date(v)
+                elif key == "patient_name":           # "name (age: 34)" on one line
+                    a = re.search(rf"[\s,(]+(?:{_LABELS['age']})\s*[:：\-–]\s*([^)]+)", v, re.I)
+                    if a:
+                        out.setdefault("age", {"value": a.group(1).strip(), "src": l["src"]})
+                        v = v[:a.start()].strip()
                 out[key] = {"value": v, "src": l["src"]}
     return out
+
+
+_MONTHS = "जनवरी फरवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर".split()
+
+
+def _iso_date(v: str) -> str:
+    """Day-first ``10/01/2027`` or ``25 दिसंबर 2026`` as ISO; anything else comes back unchanged."""
+    t = unicodedata.normalize("NFD", v.translate(_DIGITS)).replace("\u093c", "").replace("म्ब", "ंब").replace("क्तू", "क्टू")
+    if d := re.search(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})", t):
+        return f"{d.group(3)}-{int(d.group(2)):02d}-{int(d.group(1)):02d}"
+    if (d := re.search(r"(\d{1,2})\s+([^\s,]+),?\s+(\d{4})", t)) and d.group(2) in _MONTHS:
+        return f"{d.group(3)}-{_MONTHS.index(d.group(2)) + 1:02d}-{int(d.group(1)):02d}"
+    return v
 
 
 def read_page(reader: HindiReader, page: PageImage, cache_dir: Path) -> dict | None:

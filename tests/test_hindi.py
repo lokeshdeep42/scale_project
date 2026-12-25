@@ -55,6 +55,33 @@ def test_lines_get_boxes_and_labels():
     assert odd[0]["text"] == "दवा 5 < 6" and odd[0]["src"]["bbox"] == [0.0, 0.0, 1000.0, 2000.0]
 
 
+def test_a_page_returned_as_one_block_uses_the_local_line_positions():
+    """What the real service sent on 25 Dec 2026: the whole page as one block."""
+    block = [{"text": "City Clinic\n\nName: वेंकट अय्यर\n\nनिदान: निमोनिया", "bbox_norm": [0, 0, 1, 1]}]
+    boxes = [[70, 100, 240, 150], [70, 340, 330, 380], [70, 490, 540, 540]]
+    page = _page([])
+    page.lines = [OcrLine("?", b, 0.7) for b in reversed(boxes)]
+    lines = to_lines(block, page)
+    assert [l["src"]["bbox"] for l in lines] == boxes
+    f = label_fields(lines)
+    assert f["patient_name"]["value"] == "वेंकट अय्यर" and f["patient_name"]["src"]["bbox"] == boxes[1]      # English label
+    whole = [[0.0, 0.0, 1000.0, 2000.0]] * 3
+    page.lines.pop()                                                                       # counts differ: no guessed strips
+    assert [l["src"]["bbox"] for l in to_lines(block, page)] == whole
+    page.lines = [OcrLine("?", b, 0.7) for b in (boxes[0], boxes[1], [500, 345, 700, 385])]  # side by side: order is unclear
+    assert [l["src"]["bbox"] for l in to_lines(block, page)] == whole
+
+
+def test_month_names_and_an_age_next_to_the_name():
+    def fields(text):
+        return {k: v["value"] for k, v in label_fields(to_lines([{"text": text, "bbox_norm": None}], _page([]))).items()}
+    assert fields("दिनांक: 25 दिसंबर 2026\nनाम: रमेश कुमार (आयु: 34 वर्ष)\nबीमारी: वायरल बुखार") == {
+        "date": "2026-12-25", "patient_name": "रमेश कुमार", "age": "34 वर्ष", "diagnosis": "वायरल बुखार"}
+    for text, iso in (("५ फ़रवरी २०२७", "2027-02-05"), ("5 सितम्बर, 2026", "2026-09-05"), ("1 अक्तूबर 2026", "2026-10-01"),
+                      ("कल", "कल"), ("25 xyz 2026", "25 xyz 2026")):
+        assert fields(f"दिनांक: {text}") == {"date": iso}
+
+
 def test_reader_is_off_by_default_and_needs_a_key(monkeypatch):
     for v in ("HINDI_READER", "SARVAM_API_KEY"):
         monkeypatch.delenv(v, raising=False)
