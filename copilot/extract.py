@@ -4,8 +4,7 @@ Pure-Python, geometry-driven (see layout.py).  Output is a ``DocResult`` per pag
 its source page + bounding box + OCR confidence, so the workbench can highlight it and the confidence can
 route a page to an officer when it is low.
 
-An optional vision-LLM pass (llm.py) can re-read pages whose confidence is low or whose arithmetic does not
-close; its answers are accepted only when they agree with the arithmetic checks - never blindly.
+No model re-reads a page: low confidence and totals that do not add up are shown to the officer (see fraud.py).
 """
 from __future__ import annotations
 

@@ -57,7 +57,7 @@ questions grounded in one claim's documents. See section 4.
 
 **Why these choices**
 
-- *Local OCR by default.* Bills/discharge summaries are templated; geometry-aware extraction on a local OCR engine gives per-field source boxes for free (needed for the "click a number, see the page" requirement), costs fractions of a rupee per claim, and no page image leaves the deployment. A vision-LLM pass is an optional second opinion for low-confidence pages, not the primary reader.
+- *Local OCR by default.* Bills/discharge summaries are templated; geometry-aware extraction on a local OCR engine gives per-field source boxes for free (needed for the "click a number, see the page" requirement), costs fractions of a rupee per claim, and no page image leaves the deployment. A vision model as a second opinion on low-confidence pages is a possible later step; it is not built.
 - *Async with durable state.* A claim is a database row; the queue is only a wake-up. Crash, redeploy or core outage never loses a claim. Steps are individually timed, which drives both the progress bar and the latency numbers.
 - *Outbox for the core.* The decision-to-push contract is persisted before the network call, with a deterministic `RequestId`, so retries after an ambiguous timeout cannot double-submit.
 - *Overlay for policy change.* Wording parameters are read from the policy text; Starr's later rule changes arrive as a reviewed JSON overlay with their own clause ids and quotes (see `docs/CHANGE_REQUEST.md`).
@@ -66,6 +66,9 @@ questions grounded in one claim's documents. See section 4.
 
 Principle: **personal health data and policy data never leave India, and never leave Starr's control boundary unencrypted.**
 
+This is the target for production. The code today has local OCR, the LLM switched off by default, secrets in the environment and the
+hash-chained audit; the encrypted volume, SSO, roles, view logging and the deletion job are planned (section 7).
+
 | Layer | Approach |
 |---|---|
 | Compute and storage | Deploy in an Indian region (AWS ap-south-1 Mumbai / Azure Central India) inside Starr's own account/VPC, or on-prem. Page images, OCR output and the database live on an encrypted volume in-region. |
@@ -73,8 +76,8 @@ Principle: **personal health data and policy data never leave India, and never l
 | LLM | Off by default. If enabled: Claude on Amazon Bedrock pinned to `ap-south-1` via VPC endpoint (no public internet path), sending *extracted text and clause text only, never page images*. The public Anthropic API is refused by code unless explicitly overridden for non-production use. Prompt/response logging is disabled at the provider; we log hashes and token counts only. |
 | Core system | Already Starr's; reached over TLS (private link in production). |
 | Minimisation | LLM prompts carry no name/ID where the task doesn't need it; the chat feature sends one claim's documents only. |
-| Retention and deletion | Retention configurable per Starr policy; deletion job removes page images and OCR cache by claim. Audit rows keep hashes, not documents. |
-| Access | Officer SSO (OIDC) in front of the workbench, role-based (officer, senior officer, auditor). Every view of a claim is attributable. The audit chain is tamper-evident (each entry hashes the previous). |
+| Retention and deletion | Retention configurable per Starr policy; a deletion job removes page images and OCR cache by claim (planned). Audit rows keep hashes, not documents. |
+| Access | Planned: officer SSO (OIDC) in front of the workbench, roles (officer, senior officer, auditor), and a log of who viewed which claim. Today: one optional shared token, and every action (not views) is audited under the name the officer types. The audit chain is tamper-evident (each entry hashes the previous). |
 | Secrets | Environment / secret manager only; none in the repo. |
 
 ## 4. Which decisions are kept out of the LLM, and why
@@ -130,13 +133,15 @@ Principle: **personal health data and policy data never leave India, and never l
 | Handwriting (prescriptions, Hindi) degrades names | Handwritten documents get lower weight and looser name thresholds; names are validated against the core record. |
 | False fraud alarms erode officer trust | Four precise definitions, evidence-linked; soft observations stay as quality notes, not flags; flag precision is a pilot metric. |
 | Over-reliance ("automation bias") | Officer must actively approve; sampled QA of straight-through claims; override reasons reviewed weekly. |
-| Core system slow/unavailable/session churn | Session refresh, bounded retries, outbox + idempotent RequestId, reconciliation; claims degrade to `query` rather than guessing. |
+| Core system slow/unavailable/session churn | Session refresh, bounded retries, outbox + idempotent RequestId, reconciliation; nothing is guessed: if the core stays down after all retries the claim ends as `failed` and can be re-run, and an unknown policy number goes to `query`. |
 | Policy changes mid-week (the client will change scope) | Parameters live in the wording/overlay, not in code; change = overlay + gold cases + eval re-run (demonstrated in the CR). |
-| Residency / privacy breach | In-region deployment, LLM off by default; Bedrock-Mumbai for production, with an optional Sarvam clause reader for the demo (no names, pages or amounts sent); no images to models (the optional Hindi reader is off by default); access logged. |
+| Residency / privacy breach | In-region deployment, LLM off by default; Bedrock-Mumbai for production, with an optional Sarvam clause reader for the demo (no names, pages or amounts sent); no images to models (the optional Hindi reader is off by default); officer actions audited. |
 | Model drift or prompt injection through documents | The model never sets amounts/decisions; its output is validated; document text is treated as data. |
 | Scope: cross-claim fraud needs history | Fingerprint store seeded with the sample pack and grows with every claim; production moves it to a shared database. |
 
 ## 7. What is built in this repository vs planned
 
 Built and tested: ingestion/OCR/classification/extraction with source boxes, async queue with retries and progress, rules engine, fraud signals, officer workbench, SOAP adapter with outbox/reconcile, hash-chained audit, evals, change-request mechanism, optional fenced LLM layer.
-Planned for production hardening: SSO/RBAC, Postgres + a managed queue, an approved in-India or self-hosted reader for handwritten Hindi (an optional Sarvam reader is built, off by default), encrypted object storage, load testing at 40k/month (about 55 claims/hour peak-average; one 2-vCPU worker handles roughly 250 claims/hour at current OCR speed).
+Planned for production hardening: SSO/RBAC, view logging, a deletion job, Postgres + a managed queue, an approved in-India or self-hosted reader for handwritten Hindi (an optional Sarvam reader is built, off by default), encrypted object storage, load testing at 40k/month.
+
+**Capacity estimate (not load-tested).** OCR dominates, at about 3.5 s per page on a laptop. The sample pack has about 5 pages per claim, so about 200 claims an hour per worker. Real claims have 10 to 40 pages: at 25 pages one claim takes about 90 s, so about 40 an hour per worker. 40,000 claims a month is about 55 an hour around the clock, or about 230 an hour if they arrive only in working hours (22 days of 8 hours), which needs about 6 workers.
