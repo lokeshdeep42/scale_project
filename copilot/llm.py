@@ -93,7 +93,7 @@ class SarvamChat:
     URL = "https://api.sarvam.ai/v2/chat/completions"
     INR_PER_M = {"input": 10.0, "output": 25.0}        # list price per million tokens, before GST (checked 25 Dec 2026)
 
-    def __init__(self, model: str, api_key: str, *, cap=None, cache_dir: Path | None = None, http=None, timeout_s: float = 20.0):
+    def __init__(self, model: str, api_key: str, *, cap=None, cache_dir: Path | None = None, http=None, timeout_s: float = 10.0):
         import requests
         self.model = model if model.startswith("sarvam") else "sarvam-105b"
         self.name = f"sarvam:{self.model}"
@@ -226,42 +226,39 @@ def label_unknown_lines(llm: LLMClient, plan: PlanRules, descriptions: list[str]
 CONDITION_CLAUSES = ("3.1", "3.2", "4.3", "5.2", "CR27.1")
 
 SYSTEM_CLAUSES = (
-    "You help a claims officer see which policy clauses matter for a claim's diagnosis, procedure and history. You do not compute "
-    "payable amounts or decide the claim. Judge EVERY clause given, one by one. A clause applies if its text covers this diagnosis or "
-    "procedure, or if the history triggers a condition or an exception written in it (for example an accident). A clause that names "
-    "other conditions does not apply. You are not given any dates or policy history and another system checks them: never say "
-    "whether a waiting period is over or not. Use only the claim facts given. "
-    'Answer ONLY JSON, one entry per clause: {"clauses": [{"clause": "<id>", "why": "<=20 words: how the diagnosis, procedure or '
-    'history relates to the clause", "applies": true|false}]}.'
+    "You help a claims officer. You get ONE policy clause and the medical facts of a claim. Say whether the clause is about this claim. "
+    "It applies if it names this condition or treatment, also under another medical name (a synonym or a Latin term), or if the history "
+    "triggers an exception written in it (for example an accident or a fall). It does not apply if it only names other conditions. "
+    "An exclusion applies only if this treatment IS one of the excluded things; if it is not, answer false. "
+    "You are given no dates: never say whether a waiting period is over. "
+    'Answer ONLY JSON: {"why": "<=20 words", "applies": true|false}.'
 )
 
 
 def interpret_clauses(llm: LLMClient, plan: PlanRules, summary: dict, use: LlmUse) -> dict:
-    """LLM reading of free-text diagnosis/procedure/history against the wording.  Advisory: the clause must exist, its
-    text is quoted from the policy and not by the model, and the result is only shown to the officer.
+    """LLM reading of free-text diagnosis/procedure/history against the wording.  Advisory: the clause text is quoted from the
+    policy and not by the model, and the result is only shown to the officer.
 
-    The model judges each clause and gives its reason before the verdict: asked for "the relevant clauses", it listed
-    clauses that it said itself did not apply (docs/EVALS.md)."""
+    One short question per clause: asked about all of them at once, the model missed clauses at random (docs/EVALS.md).
+    The first failure ends the loop, so a service that is down costs a claim one timeout."""
     if isinstance(llm, NullLLM):
         return {}
-    ask = [plan.clauses[c] for c in CONDITION_CLAUSES if c in plan.clauses] or list(plan.clauses.values())
-    text_clauses = "\n".join(f"{c.id}: {c.text}" for c in ask)
+    facts = json.dumps(summary, default=str, ensure_ascii=False)
+    out: dict = {"relevant": []}
     try:
-        text, usage = llm.complete(SYSTEM_CLAUSES, f"Policy ({plan.title}):\n{text_clauses}\n\nClaim facts: {json.dumps(summary, default=str, ensure_ascii=False)}", max_tokens=800)
-        use.add(usage)
-        known = {c.id: c.text for c in ask}
-        picked: dict[str, dict] = {}
-        for c in _json_from(text)["clauses"]:
-            cid = str(c.get("clause", "")).strip()
-            if c.get("applies") is True and cid in known:
-                why = str(c.get("why") or "")[:300]
+        for c in (plan.clauses[x] for x in CONDITION_CLAUSES if x in plan.clauses):
+            text, usage = llm.complete(SYSTEM_CLAUSES, f"Clause {c.id}: {c.text}\n\nClaim facts: {facts}", max_tokens=200)
+            use.add(usage)
+            j = _json_from(text)
+            if j.get("applies") is True:
+                why = str(j.get("why") or "")[:300]
                 if re.search(r"\bwithin\s+(?:the\s+)?\d+", why, re.I):      # a claim about dates it was not given: do not show it
                     why = ""
-                picked.setdefault(cid, {"clause": cid, "quote": known[cid], "why": why})
-        return {"relevant": list(picked.values())}
+                out["relevant"].append({"clause": c.id, "quote": c.text, "why": why})
     except Exception as e:
         log.warning("interpret_clauses failed: %s", e)
-        return {"error": str(e) if re.fullmatch(r"HTTP \d+|spending cap reached", str(e)) else type(e).__name__}
+        out["error"] = str(e) if re.fullmatch(r"HTTP \d+|spending cap reached", str(e)) else type(e).__name__
+    return out
 
 
 # ----------------------------------------------------------------------------------------- task 3: explanation

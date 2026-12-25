@@ -138,7 +138,7 @@ function renderClaim() {
   const ai = r.llm || {}, aiC = ai.clauses || {};
   const labels = Object.entries(ai.line_labels || {}).map(([d, l]) => `<div class="clause"><b>${esc(d)}</b>: looks like ${esc(l.category)} <span class="reason">${(l.citations || []).map(k => `clause ${esc(k.clause)}`).join(", ")}</span></div>`).join("");
   const aiCard = !ai.clauses ? "" : `<div class="card"><h2>Clauses to check <span class="reason">suggested by AI from the diagnosis, procedure and history; not used in the decision; dates are checked by the rules engine</span></h2>
-      ${(aiC.relevant || []).map(k => `<div class="clause"><b>Clause ${esc(k.clause)}</b>: &ldquo;${esc(k.quote)}&rdquo;${k.why ? `<div class="reason">AI's reason: ${esc(k.why)}</div>` : ""}</div>`).join("") || `<span class="reason">${aiC.error ? "Not available for this claim (" + esc(aiC.error) + ")." : "No suggestion."}</span>`}${labels}</div>`;
+      ${(aiC.relevant || []).map(k => `<div class="clause"><b>Clause ${esc(k.clause)}</b>: &ldquo;${esc(k.quote)}&rdquo;${k.why ? `<div class="reason">AI's reason: ${esc(k.why)}</div>` : ""}</div>`).join("") || (aiC.error ? "" : `<span class="reason">No suggestion.</span>`)}${aiC.error ? `<span class="reason">Not all clauses were checked (${esc(aiC.error)}).</span>` : ""}${labels}</div>`;
   const reviewed = c.review_status !== "pending";
   // M7: claim type (inpatient / day-care) and hospital network status, which the officer can set when it is unknown
   const typeLabel = r.claim_type === "daycare" ? "Day-care" : r.claim_type === "inpatient" ? "Inpatient" : "-";

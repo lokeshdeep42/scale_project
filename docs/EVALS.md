@@ -46,19 +46,33 @@ Honest caveats:
 
 ## Clause suggestions with Sarvam (25 Dec)
 
-All 21 distinct plan and diagnosis pairs of the sample pack, real `sarvam-105b`, one call each. Expected clauses were set by hand
-from the wordings: 3.2 and 4.3 for cataract, 3.2 for hernia and kidney stones, 3.1 (accident exception) for the road accidents;
-3.1 is also accepted for any illness.
+Real `sarvam-105b`. Expected clauses were set by hand from the wordings: 3.2 and 4.3 for cataract, 3.2 for the other listed
+conditions, 3.1 for accidents (its exception), 5.2 for cosmetic or self-inflicted. 3.1 and the day-care clause CR27.1 are also
+accepted elsewhere, because they cover many claims; they are not counted as wrong.
 
-| Version | Usable answers | Wrong clauses | Expected clauses missed | What went wrong |
-|---|---|---|---|---|
-| 1. "Which clauses are relevant?" (12 pairs) | 6 of 12 | many | - | listed nearly the whole policy and was cut off |
-| 2. "At most 3" (two tries) | 20 and 21 of 21 | 8 and 9 | 5 and 4 | cataract clauses for a hernia, none for an accident |
-| 3. Reason and verdict per clause | 21 of 21 | 0 | 2 | misquotes (dropped by the check), invented dates |
-| 4. The app quotes the clause; no dates | **21 of 21** | **0** | **0** | 2 reasons still mentioned dates; those are now hidden |
+**Final version** (one short question per clause; the app quotes the clause text):
 
-About 0.6 s and under INR 0.01 per claim. The prompt was tuned on these same cases, so expect somewhat lower quality on unseen
-diagnoses. The suggestions are not used in any number above.
+| Cases | Runs | Expected clauses found | Wrong clauses |
+|---|---|---|---|
+| Sample pack, 21 distinct plan and diagnosis pairs | 42 | 28 of 28 | 1 |
+| Change-request claims, 5 | 10 | 12 of 12 | 0 |
+| 6 cases written to challenge earlier versions | 12 | 12 of 14 | 1 |
+| 12 new cases, written before the only run on them (synonyms, and traps such as hip for knee) | 12 | 8 of 8 | 0 |
+| **Total** | **76** | **60 of 62** | **2** |
+
+Known miss: a head injury from a fall at home is not recognised as an accident. About INR 0.01 per claim, 4 to 5 calls.
+
+What did not work, and why it changed:
+
+| Tried | Result |
+|---|---|
+| "Which clauses are relevant?" | listed nearly the whole policy; half the answers were cut off |
+| "At most 3" | cataract clauses for a hernia, none for an accident |
+| All clauses in one call, a verdict for each | 21 of 21 on the cases it was tuned on, then missed clauses at random on others, including a live cataract claim |
+| The same, three times with a majority vote | still missed 8 of 27 |
+| Letting the model think first | 21 times the output, 7 s per call, mostly no usable answer |
+
+The suggestions are not used in any other number in this file.
 
 ## OCR resolution: 170 vs 130 dpi (24 Dec)
 

@@ -1,5 +1,6 @@
 """Sarvam clause suggestions and the spending cap.  No test talks to the real service."""
 import json
+from json import dumps
 import threading
 from pathlib import Path
 
@@ -18,19 +19,17 @@ KEY = "test-key-not-real"
 
 
 class Http:
-    """Stands in for ``requests``: records what would be sent."""
+    """Stands in for ``requests``: records what would be sent and answers for the clause it is asked about."""
+    ANSWERS = {"4.3": {"why": "the diagnosis is cataract", "applies": True}, "3.2": {"why": "an illness within 30 days of policy start", "applies": True}}
 
     def __init__(self, content=None, status=200, usage=(1500, 100)):
-        self.sent, self.status, self.usage = [], status, usage
-        self.content = content if content is not None else json.dumps({"clauses": [
-            {"clause": "4.3", "quote": "pay double", "why": "the diagnosis is cataract", "applies": True},
-            {"clause": "3.1", "why": "not needed", "applies": False},
-            {"clause": "3.2", "why": "an illness within 30 days of policy start", "applies": True}, {"clause": "4.3", "why": "again", "applies": True},
-            {"clause": "99.9", "why": "no such clause", "applies": True}]})
+        self.sent, self.status, self.usage, self.content = [], status, usage, content
 
     def post(self, url, *, headers, json, timeout, allow_redirects):
         self.sent.append((url, headers, json))
-        body = {"choices": [{"message": {"content": self.content}}], "usage": {"prompt_tokens": self.usage[0], "completion_tokens": self.usage[1]}}
+        clause = json["messages"][1]["content"].split(":")[0].removeprefix("Clause ")
+        content = self.content or dumps(self.ANSWERS.get(clause, {"why": "other conditions", "applies": False}))
+        body = {"choices": [{"message": {"content": content}}], "usage": {"prompt_tokens": self.usage[0], "completion_tokens": self.usage[1]}}
         return type("R", (), {"status_code": self.status, "json": lambda s: body, "text": f"error for {KEY}"})()
 
 
@@ -96,28 +95,29 @@ def test_claim_gets_verified_suggestions_and_the_same_decision(tmp_path):
     c = app.state.store.get_claim("CR005")
     assert (c["decision"], c["payable"]) == (plain["decision"], plain["payable"]) == ("partial", 21000)
     assert c["result"]["explanation"] == plain["result"]["explanation"]
-    got, dated = c["result"]["llm"]["clauses"]["relevant"]                                      # invented and repeated clauses are dropped
+    dated, got = c["result"]["llm"]["clauses"]["relevant"]
     assert dated["clause"] == "3.2" and dated["why"] == ""                                # it was given no dates to say that
     assert got["clause"] == "4.3" and got["quote"].startswith("Cataract sub-limit.")      # quoted from the policy, not by the model
-    (url, headers, body), = http.sent                                                     # one call: clauses only, no explanation call
-    text = json.dumps(body, ensure_ascii=False)
+    asked = len(http.sent)
+    assert asked == 5                                                                     # one per clause, no explanation call
+    text = json.dumps([b for _, _, b in http.sent], ensure_ascii=False)
     assert "Cataract" in text and KEY not in text
     for private in ("Arvind", "Kulkarni", "STH2402664", "50,000.00", "CR005"):
         assert private not in text
     with TestClient(app) as cl:
         a = cl.post("/api/claims/CR005/chat", json={"question": "why was it reduced?"}).json()
-        assert a["mode"] == "retrieval" and len(http.sent) == 1                           # chat never sends the documents
+        assert a["mode"] == "retrieval" and len(http.sent) == asked                           # chat never sends the documents
         assert KEY not in cl.get("/healthz").text + cl.get("/api/claims/CR005").text + cl.get("/api/metrics").text
-        assert cl.get("/api/metrics").json()["external_spend"]["calls"] == 1
+        assert cl.get("/api/metrics").json()["external_spend"]["calls"] == asked
         hook = cl.get("/api/eval/claims/CR005").json()["result"]
         assert "llm" not in hook
         sent = [x for x in cl.get("/api/claims/CR005").json()["audit"] if x["action"] == "clauses_suggested"]
-        assert sent[0]["detail"]["clauses"] == ["4.3", "3.2"]
+        assert sent[0]["detail"]["clauses"] == ["3.2", "4.3"]
 
 
 @pytest.mark.parametrize("http,cap,why", [(Http(status=402), (5, 50), "HTTP 402"), (Http(), (0, 50), "spending cap reached"), (Http("not json"), (5, 50), "ValueError")])
 def test_claim_is_decided_without_the_service(tmp_path, http, cap, why):
     c = _run(tmp_path, http, cap).state.store.get_claim("CR005")
     assert (c["status"], c["decision"], c["payable"]) == ("ready", "partial", 21000)
-    assert c["result"]["llm"]["clauses"] == {"error": why}
+    assert c["result"]["llm"]["clauses"] == {"relevant": [], "error": why}
     assert len(http.sent) == (0 if "cap" in why else 1)

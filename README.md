@@ -55,7 +55,7 @@ Every variable is listed with a comment in [.env.example](.env.example); the mai
 The workbench has no user accounts. Each officer types a name in the box at the top right; that name is written to the audit
 log with every approve, override, correction and push.
 
-- **Live demo:** http://150.230.143.98 (Oracle Cloud, Hyderabad). Open it and type any officer name; no token is needed. If the deployment sets `WORKBENCH_TOKEN`, the browser asks for it
+- **Live demo:** https://150-230-143-98.sslip.io (Oracle Cloud, Hyderabad; http://150.230.143.98 also works). Open it and type any officer name; no token is needed. If the deployment sets `WORKBENCH_TOKEN`, the browser asks for it
   once and keeps it in local storage.
 - **Eval hook:** no login; it is mounted only when `ENABLE_EVAL_HOOK=1`.
 - **SOAP core sandbox:** use the username and password published in the brief, set as `CORE_USER` / `CORE_PASSWORD` in the
@@ -76,9 +76,9 @@ log with every approve, override, correction and push.
 | G1 reproducible evals | Done | `evals/`, [docs/EVALS.md](docs/EVALS.md) |
 | G2 audit trail | Done, hash-chained with a verify endpoint | `copilot/store.py`, `GET /api/audit/verify` |
 | Bonus: officer chat grounded on one claim | Done (retrieval and templates; LLM optional) | `POST /api/claims/{id}/chat` |
-| Bonus: handwritten Hindi | Partly: optional reader (Sarvam, off by default), shown to the officer and never used in a decision. Real service read 4 made-up pages exactly (3 printed, 1 generated image of a note); not yet measured on real handwriting | `copilot/hindi.py`, [docs/HINDI.md](docs/HINDI.md) |
+| Bonus: handwritten Hindi | Partly: optional reader (Sarvam; off by default, on in the live demo), shown to the officer and never used in a decision. Real service read 4 made-up pages exactly (3 printed, 1 generated image of a note); not yet measured on real handwriting | `copilot/hindi.py`, [docs/HINDI.md](docs/HINDI.md) |
 | Bonus: Docker Compose on-prem | Done: `docker compose up -d --build`; OCR runs with no internet | `docker-compose.yml`, [docs/DEPLOY.md](docs/DEPLOY.md#docker-compose-on-prem) |
-| Public deployment | Live at http://150.230.143.98 (Oracle Cloud Always Free, Hyderabad; eval hook on). Small free VM: about 1 to 1.5 min per claim | [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Public deployment | Live at https://150-230-143-98.sslip.io (Oracle Cloud Always Free, Hyderabad; eval hook, clause suggestions and Hindi reader on). Small free VM: about 1 to 1.5 min per claim | [docs/DEPLOY.md](docs/DEPLOY.md) |
 
 ## Evaluation hook (exact contract)
 
@@ -140,7 +140,7 @@ reports in `evals/results/`.
 | 24 Dec | Docker Compose install; found and switched off onnxruntime's default telemetry | Built and run locally: health, three M7 claims, restart, backup, offline OCR; telemetry connections counted before (3) and after (0). The SOAP login was not exercised from the container |
 | 24 Dec | Optional Hindi reader (Sarvam) and a fix for false name mismatches on Hindi pages | Client tested over HTTP against a stand-in written from the published API docs; pipeline tests with a synthetic Hindi page; 60-claim regression. Not run against the real service |
 | 25 Dec | First runs against the real Sarvam service; fixes for wrong highlights when a page comes back as one block, Hindi month names, and an age written next to the name | 4 made-up Hindi pages read exactly (none real handwriting); highlight boxes checked by eye on the page image; full test suite (55) |
-| 25 Dec | Clause suggestions with a real LLM (Sarvam), spending cap, HTTPS setup script | Four prompt versions scored on the 21 distinct sample diagnoses, which exposed cut-off answers, irrelevant clauses, misquotes and invented dates; tests on what is sent, the cap and failures; full 60-claim regression |
+| 25 Dec | Clause suggestions with a real LLM (Sarvam), spending cap, HTTPS setup script | Scored against the real model on 44 cases (60 of 62 expected clauses found, 2 wrong in 76 runs). An earlier version looked perfect on the cases it was tuned on and then missed a live claim, so it was replaced ([docs/EVALS.md](docs/EVALS.md)); tests on what is sent, the cap and failures; full 60-claim regression |
 
 **Where AI is deliberately not used in the product:** payable amounts, decisions, fraud flags, eligibility and waiting periods
 come from deterministic, tested code. The optional LLM may only label unknown bill lines, point at clauses, phrase

@@ -65,7 +65,8 @@ fronts it with Caddy (HTTPS when `DOMAIN` is set), and opens 80/443 in the host 
    gateway, route, ingress 80/443 and a public subnet once, then retries the launch every 60-90 s (2/12, then 1/6) and prints
    the public IP. It refuses non-free shapes and non-home regions. With the script, step 2 is already done.
 2. In the console add ingress rules to the VCN security list: TCP 80 and 443 from `0.0.0.0/0` (cannot be done from inside the VM).
-3. Optional HTTPS: create a free hostname at duckdns.org pointing at the VM's public IP.
+3. Optional HTTPS: create a free hostname at duckdns.org pointing at the VM's public IP, or run `enable_extras.sh` afterwards, which
+   uses `<ip-with-dashes>.sslip.io` and needs no sign-up (the live demo does this).
 4. On the VM:
 
 ```bash
@@ -93,7 +94,7 @@ sudo bash /opt/starr-copilot/scripts/deploy/enable_extras.sh     # asks for the 
   the script again and delete the old key.
 - **Cost:** `SARVAM_DAILY_INR` (5) and `SARVAM_TOTAL_INR` (50) stop paid calls before they are made. Each call is booked at twice
   the list price, to cover GST and price rises. `GET /api/metrics` shows the running total under `external_spend`. A clause
-  suggestion costs under INR 0.01 at list price (25 Dec 2026), a Hindi page INR 0.50. Sarvam credits are prepaid; at zero it answers HTTP 402
+  suggestion costs about INR 0.01 per claim at list price (25 Dec 2026), a Hindi page INR 0.50. Sarvam credits are prepaid; at zero it answers HTTP 402
   and claims are decided without it.
 - **Data:** clause suggestions send the policy clauses, the diagnosis, procedure and history (patient name removed), and the
   description of any bill line the rules do not know. Sample data only, unless Starr approves; see [HINDI.md](HINDI.md) for what

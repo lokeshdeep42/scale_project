@@ -4,7 +4,7 @@
 
 - `LLM_PROVIDER=sarvam` (off by default): for each claim, Sarvam's chat model says which condition-dependent clauses (waiting
   periods, cataract sub-limit, exclusions, day-care) matter for the diagnosis, procedure and history. Shown to the officer in
-  "Clauses to check" with the clause text quoted from the policy. Never used for amounts, decisions or fraud flags.
+  "Clauses to check" with the clause text quoted from the policy; one short question per clause. Never used for amounts, decisions or fraud flags.
 - It gets no page, name, policy number or amount; chat answers and explanations stay on templates with this provider.
 - `copilot/spend.py`: hard daily and total cap on all paid Sarvam calls, kept in the database. At the cap the call is skipped
   and the claim is decided as usual. Answers are cached, so re-running a claim costs nothing.
