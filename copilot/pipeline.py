@@ -29,10 +29,11 @@ from .core_soap import CoreClient, CoreError
 from .extract import DocResult, extract_page, plausible_name
 from .fraud import bill_fingerprints, detect
 from .hindi import LOW_CONF, HindiReader, ReaderError, needs_reading, read_page
-from .llm import LLMClient, LlmUse, NullLLM, explain, interpret_clauses, label_unknown_lines
+from .llm import LLMClient, LlmUse, NullLLM, explain, interpret_clauses, label_unknown_lines, redact
 from .ocr import PageImage, ocr_file, sha256_file
 from .policy import PlanRules, RuleBook, load_rulebook, plan_key_from_core
 from .rules import ClaimFacts, LineItem, Member, adjudicate
+from .spend import CapReached, SpendCap
 from .store import Store
 from .textutil import norm
 
@@ -49,12 +50,14 @@ class Transient(Exception):
 
 class Pipeline:
     def __init__(self, settings: Settings, store: Store, core: CoreClient | None = None, llm: LLMClient | None = None,
-                 today: date | None = None, sleep: Callable[[float], None] = time.sleep, hindi: HindiReader | None = None):
+                 today: date | None = None, sleep: Callable[[float], None] = time.sleep, hindi: HindiReader | None = None,
+                 cap: SpendCap | None = None):
         self.s = settings
         self.store = store
         self.core = core
         self.llm = llm or NullLLM()
         self.hindi = hindi
+        self.cap = cap
         self.today = today or date.today()
         self._sleep = sleep
         self.q: queue.Queue[str] = queue.Queue()
@@ -289,10 +292,12 @@ class Pipeline:
             if not problem and i >= self.s.hindi_max_pages:
                 problem = f"limit of {self.s.hindi_max_pages} pages per claim reached"
             if not problem:
-                if not (cache / f"{p.page_id}.{self.hindi.name}.json").exists():
-                    self.store.audit(claim_id, "system", "system", "page_sent_to_hindi_reader",
-                                     {"file": p.file, "page_no": p.page_no, "page_id": p.page_id, "reader": self.hindi.name})
                 try:
+                    if not (cache / f"{p.page_id}.{self.hindi.name}.json").exists():
+                        if self.cap:
+                            self.cap.reserve(self.s.hindi_inr_per_page)
+                        self.store.audit(claim_id, "system", "system", "page_sent_to_hindi_reader",
+                                         {"file": p.file, "page_no": p.page_no, "page_id": p.page_id, "reader": self.hindi.name})
                     r = read_page(self.hindi, p, cache)
                     if r:
                         out.append(r)
@@ -302,7 +307,7 @@ class Pipeline:
                         quality.append({"type": "unread_page", "page_id": p.page_id, "detail": f"{where} is hard to read and holds no Hindi text"})
                     continue
                 except Exception as e:           # and do not keep trying the other pages against a reader that is down
-                    problem = f"{self.hindi.name} failed: {e}" if isinstance(e, ReaderError) else f"{self.hindi.name} failed: {type(e).__name__}"
+                    problem = f"{self.hindi.name} failed: {e}" if isinstance(e, (ReaderError, CapReached)) else f"{self.hindi.name} failed: {type(e).__name__}"
                     log.warning("hindi reader failed on %s: %s", p.page_id, problem)
                     self.store.audit(claim_id, "system", "system", "hindi_reader_failed", {"page_id": p.page_id, "error": problem})
             quality.append({"type": "unread_page", "page_id": p.page_id,
@@ -368,7 +373,12 @@ class Pipeline:
             if labels:
                 llm_note["line_labels"] = labels      # advisory only: shown to the officer, never applied to the number
         if not isinstance(self.llm, NullLLM):
-            llm_note["clauses"] = interpret_clauses(self.llm, plan, {"diagnosis": facts.diagnosis, "procedure": facts.procedure, "history": facts.history}, use)
+            names = [F.get("patient_name", {}).get("value"), (core_rec or {}).get("member_name")]
+            summary = {k: redact(v or "", names) for k, v in (("diagnosis", facts.diagnosis), ("procedure", facts.procedure), ("history", facts.history))}
+            llm_note["clauses"] = interpret_clauses(self.llm, plan, summary, use)
+            self.store.audit(claim_id, "system", "system", "clauses_suggested",
+                             {"llm": self.llm.name, "fields_sent": [k for k, v in summary.items() if v],
+                              "clauses": [x["clause"] for x in llm_note["clauses"].get("relevant", [])], "error": llm_note["clauses"].get("error")})
         return {"member": member, "plan": plan, "llm": llm_note, "network_source": net_src,
                 "admission_date_known": admission is not None}, adj
 
@@ -414,7 +424,8 @@ class Pipeline:
         # worker-seconds consumed: OCR time (recorded with the cached OCR, so it is honest on re-runs) plus every other step
         others = sum(st["ms"] for st in self.store.steps(claim_id) if st["step"] not in ("ingest_ocr",)) / 1000.0
         cpu_s = self._ocr_seconds.get(claim_id, 0.0) + others
-        llm_inr = (use.input_tokens * LLM_PRICE_USD_PER_M["input"] + use.output_tokens * LLM_PRICE_USD_PER_M["output"]) / 1e6 * self.s.inr_per_usd
+        price = getattr(self.llm, "INR_PER_M", None) or {k: v * self.s.inr_per_usd for k, v in LLM_PRICE_USD_PER_M.items()}
+        llm_inr = (use.input_tokens * price["input"] + use.output_tokens * price["output"]) / 1e6
         hindi_inr = len(ex.get("hindi") or []) * self.s.hindi_inr_per_page
         cost = round(cpu_s * self.s.compute_inr_per_cpu_second + llm_inr + hindi_inr, 4)
         result = {

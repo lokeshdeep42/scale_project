@@ -41,7 +41,8 @@ Every variable is listed with a comment in [.env.example](.env.example); the mai
 | `CORE_AUTO_PUSH` | off | push every proposed decision to the core automatically (the hook/officers can also push explicitly) |
 | `OCR_ENGINE` | `rapidocr` | local OCR |
 | `HINDI_READER`, `SARVAM_API_KEY` | `none`, empty | `sarvam` sends pages the local OCR cannot read to an external service ([docs/HINDI.md](docs/HINDI.md)) |
-| `LLM_PROVIDER` | `none` | `bedrock` (Mumbai, `ap-south-1`) enables the fenced LLM features; the product works without it |
+| `LLM_PROVIDER` | `none` | `bedrock` (Mumbai, `ap-south-1`) enables the fenced LLM features; `sarvam` enables clause suggestions only ([docs/DEPLOY.md](docs/DEPLOY.md#sarvam-features-key-cost-and-data)); the product works without either |
+| `SARVAM_DAILY_INR`, `SARVAM_TOTAL_INR` | 5, 50 | hard cap on paid Sarvam calls, counted at twice the list price |
 | `COPILOT_WORKERS` | 2 | pipeline worker threads |
 | `COPILOT_DATA_DIR` | `./var` | SQLite DB, uploads, page images, OCR cache |
 | `APPROVE_TOLERANCE` | 0.05 | non-payable-only deductions up to this share of the bill still count as `approve` |
@@ -58,7 +59,7 @@ log with every approve, override, correction and push.
   once and keeps it in local storage.
 - **Eval hook:** no login; it is mounted only when `ENABLE_EVAL_HOOK=1`.
 - **SOAP core sandbox:** use the username and password published in the brief, set as `CORE_USER` / `CORE_PASSWORD` in the
-  environment (never in the repo).
+  environment. They are not in the current files; two early commits contain that shared sandbox password.
 
 ## Feature status
 
@@ -67,6 +68,7 @@ log with every approve, override, correction and push.
 | M1 discovery, architecture, rollout | Done | [docs/M1_DISCOVERY_ARCHITECTURE_ROLLOUT.md](docs/M1_DISCOVERY_ARCHITECTURE_ROLLOUT.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 | M2 ingestion: multi-file upload, page classification, extraction, async with retries and progress | Done | `copilot/pipeline.py`, `extract.py`, `assemble.py` |
 | M3 adjudication: room-rent proportion, co-pay, sub-limits, waiting periods, non-payables, a reason and clause per line | Done | `copilot/rules.py`, `policy.py` |
+| M3 LLM interpretation of policy clauses, with citations | Done, optional: Sarvam suggests the clauses that matter for the diagnosis, procedure and history; the app quotes them from the policy text. Never used for amounts or decisions | `copilot/llm.py`, `copilot/spend.py`, [docs/EVALS.md](docs/EVALS.md) |
 | M4 fraud: duplicate bills, impossible dates, total mismatch, name/age mismatch | Done | `copilot/fraud.py` |
 | M5 workbench: queue, source-page links, approve/override with reason, turnaround metrics | Done | `web/`, `copilot/api.py` |
 | M6 SOAP adapter: sessions, retries, idempotency, push and reconcile | Done, verified against the live sandbox | `copilot/core_soap.py`, `integration.py` |
@@ -138,6 +140,7 @@ reports in `evals/results/`.
 | 24 Dec | Docker Compose install; found and switched off onnxruntime's default telemetry | Built and run locally: health, three M7 claims, restart, backup, offline OCR; telemetry connections counted before (3) and after (0). The SOAP login was not exercised from the container |
 | 24 Dec | Optional Hindi reader (Sarvam) and a fix for false name mismatches on Hindi pages | Client tested over HTTP against a stand-in written from the published API docs; pipeline tests with a synthetic Hindi page; 60-claim regression. Not run against the real service |
 | 25 Dec | First runs against the real Sarvam service; fixes for wrong highlights when a page comes back as one block, Hindi month names, and an age written next to the name | 4 made-up Hindi pages read exactly (none real handwriting); highlight boxes checked by eye on the page image; full test suite (55) |
+| 25 Dec | Clause suggestions with a real LLM (Sarvam), spending cap, HTTPS setup script | Four prompt versions scored on the 21 distinct sample diagnoses, which exposed cut-off answers, irrelevant clauses, misquotes and invented dates; tests on what is sent, the cap and failures; full 60-claim regression |
 
 **Where AI is deliberately not used in the product:** payable amounts, decisions, fraud flags, eligibility and waiting periods
 come from deterministic, tested code. The optional LLM may only label unknown bill lines, point at clauses, phrase
@@ -153,7 +156,8 @@ copilot/fraud.py        duplicate_bill / impossible_dates / total_mismatch / nam
 copilot/pipeline.py     async durable queue, retries, per-step timing/cost, officer corrections
 copilot/core_soap.py    SOAP client: sessions, retries, idempotent RequestId
 copilot/integration.py  outbox push + reconcile
-copilot/llm.py          fenced optional LLM (validated citations, template fallbacks, grounded chat)
+copilot/llm.py          fenced optional LLM (clause suggestions, validated citations, template fallbacks, grounded chat)
+copilot/spend.py        hard spending cap for paid external calls
 copilot/store.py        SQLite: claims, audit (hash chain), overrides, outbox, fingerprints
 copilot/api.py main.py  FastAPI app + eval hook
 web/                    officer workbench (no build step)

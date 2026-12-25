@@ -22,10 +22,11 @@ from .core_soap import CoreClient, CoreError
 from .fetch import FetchError, fetch_all
 from .integration import current_decision, push_decision, reconcile
 from .hindi import make_reader
-from .llm import LlmUse, NullLLM, chat_answer, chat_fallback, make_llm
+from .llm import LlmUse, NullLLM, chat_answer, chat_fallback, make_llm, writes_text
 from .ocr import ocr_file
 from .pipeline import Pipeline
 from .policy import plan_key_from_core
+from .spend import SpendCap
 from .store import Store
 
 log = logging.getLogger("copilot.api")
@@ -78,9 +79,10 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
     if core is None and s.core_url:
         core = CoreClient(s.core_url, os.environ.get("CORE_LOGIN_USER", s.core_user) or s.core_user, s.core_password,
                           http_auth=(s.core_user, s.core_password) if s.core_user else None, timeout=s.core_timeout_s)
+    cap = SpendCap(store, s.sarvam_daily_inr, s.sarvam_total_inr)
     if llm is None:
         try:
-            llm = make_llm(s.llm_provider, s.llm_model, s.llm_region)
+            llm = make_llm(s.llm_provider, s.llm_model, s.llm_region, sarvam_key=s.sarvam_api_key, cap=cap, cache_dir=s.data_dir / "llm_cache")
         except Exception as e:
             log.warning("LLM disabled: %s", e)
             llm = NullLLM()
@@ -89,7 +91,7 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
             hindi = make_reader(s)
         except ValueError as e:
             log.warning("Hindi reader disabled: %s", e)
-    pipe = Pipeline(s, store, core, llm, hindi=hindi)
+    pipe = Pipeline(s, store, core, llm, hindi=hindi, cap=cap)
     if s.core_auto_push and core is not None:
         def _auto(cid: str) -> None:
             c = store.get_claim(cid)
@@ -310,7 +312,7 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
 
     @app.get("/api/metrics", dependencies=[Depends(officer_auth)])
     def get_metrics():
-        return metrics.compute(store)
+        return {**metrics.compute(store), "external_spend": cap.summary()}
 
     @app.get("/api/policies", dependencies=[Depends(officer_auth)])
     def policies():
@@ -333,14 +335,14 @@ def create_app(settings: Settings | None = None, *, core: CoreClient | None = No
         store.add_chat(claim_id, "user", body.question)
         use = LlmUse()
         adj = c["adjudication"]
-        if isinstance(pipe.llm, NullLLM):
+        if not writes_text(pipe.llm):
             ans, cites = chat_fallback(body.question, pages, plan, adj)
         else:
             ctx = "\n\n".join(f"[page:{p['page_id']}] ({p['doc_type']})\n" + "\n".join(p["lines"]) for p in pages)
             ans, cites = chat_answer(pipe.llm, body.question, ctx, plan, adj, use)
         store.add_chat(claim_id, "assistant", ans, cites)
         store.audit(claim_id, body.officer, "officer", "chat_question", {"question": body.question})
-        return {"answer": ans, "cites": cites, "mode": "retrieval" if isinstance(pipe.llm, NullLLM) else pipe.llm.name}
+        return {"answer": ans, "cites": cites, "mode": pipe.llm.name if writes_text(pipe.llm) else "retrieval"}
 
     @app.get("/api/claims/{claim_id}/chat", dependencies=[Depends(officer_auth)])
     def chat_history(claim_id: str):

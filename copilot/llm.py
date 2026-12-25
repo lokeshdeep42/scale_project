@@ -16,14 +16,18 @@ product works - and the evals are reproducible - with no model at all.
 
 Residency: ``bedrock`` pins the Mumbai region (ap-south-1) and sends only extracted text and clause text, never
 page images.  ``anthropic`` (public API) is for development only and is refused unless ``LLM_ALLOW_PUBLIC_API=1``.
+``sarvam`` (Indian company, external service) is ``clauses_only``: tasks 1 and 2.  It gets policy text, unknown bill-line
+descriptions and the diagnosis / procedure / history with the patient's name removed; tasks 3 and 4 stay on templates.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Protocol
 
 from .policy import PlanRules
@@ -80,7 +84,66 @@ class AnthropicClient:
         return "".join(b.get("text", "") for b in out.get("content", [])), out.get("usage", {})
 
 
-def make_llm(provider: str, model: str, region: str) -> LLMClient:
+class SarvamChat:
+    """Sarvam's chat model, for clause suggestions only: no claim documents, amounts or patient names are sent to it.
+
+    One attempt with a short timeout, a spending cap in front, and an on-disk cache so that re-running a claim is free.
+    """
+    clauses_only = True
+    URL = "https://api.sarvam.ai/v2/chat/completions"
+    INR_PER_M = {"input": 10.0, "output": 25.0}        # list price per million tokens, before GST (checked 25 Dec 2026)
+
+    def __init__(self, model: str, api_key: str, *, cap=None, cache_dir: Path | None = None, http=None, timeout_s: float = 20.0):
+        import requests
+        self.model = model if model.startswith("sarvam") else "sarvam-105b"
+        self.name = f"sarvam:{self.model}"
+        self._headers = {"api-subscription-key": api_key}
+        self._cap, self._cache, self._http, self._timeout = cap, cache_dir, http or requests, timeout_s
+
+    def _inr(self, tokens_in: float, tokens_out: float) -> float:
+        return (tokens_in * self.INR_PER_M["input"] + tokens_out * self.INR_PER_M["output"]) / 1e6
+
+    def complete(self, system: str, user: str, *, max_tokens: int = 800) -> tuple[str, dict]:
+        key = hashlib.sha256(json.dumps([self.model, system, user, max_tokens]).encode()).hexdigest()[:32]
+        cached = self._cache / f"{key}.json" if self._cache else None
+        if cached and cached.exists():
+            return json.loads(cached.read_text(encoding="utf-8")), {}
+        worst = self._inr((len(system) + len(user)) / 2, max_tokens)         # 2 characters per token is a high estimate
+        if self._cap:
+            self._cap.reserve(worst)
+        r = self._http.post(self.URL, headers=self._headers, timeout=self._timeout, allow_redirects=False, json={
+            "model": self.model, "max_tokens": max_tokens, "temperature": 0, "reasoning_effort": None,
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]})
+        if r.status_code != 200:
+            raise RuntimeError(f"HTTP {r.status_code}")                      # never the body or the headers
+        out = r.json()
+        text, u = out["choices"][0]["message"].get("content") or "", out.get("usage") or {}
+        usage = {"input_tokens": u.get("prompt_tokens", 0), "output_tokens": u.get("completion_tokens", 0)}
+        if self._cap and u:
+            self._cap.settle(worst, self._inr(usage["input_tokens"], usage["output_tokens"]))
+        if cached and text:
+            cached.parent.mkdir(parents=True, exist_ok=True)
+            cached.write_text(json.dumps(text, ensure_ascii=False), encoding="utf-8")
+        return text, usage
+
+
+def writes_text(llm: LLMClient | None) -> bool:
+    """May this client see claim documents and write explanations / chat answers?  (No client, or clauses only: templates.)"""
+    return not (llm is None or isinstance(llm, NullLLM) or getattr(llm, "clauses_only", False))
+
+
+def redact(text: str, names: list[str | None]) -> str:
+    """Drop every word of the patient's name from free text before it leaves the deployment."""
+    words = {w for n in names if n for w in re.findall(r"\w{3,}", n)}
+    return re.sub(rf"\b(?:{'|'.join(map(re.escape, words))})\b", "[patient]", text, flags=re.I) if words and text else text
+
+
+def make_llm(provider: str, model: str, region: str, *, sarvam_key: str = "", cap=None, cache_dir: Path | None = None) -> LLMClient:
+    if provider == "sarvam":
+        if not sarvam_key:
+            raise RuntimeError("LLM_PROVIDER=sarvam needs SARVAM_API_KEY")
+        return SarvamChat(model, sarvam_key, cap=cap, cache_dir=cache_dir)
     if provider == "bedrock":
         return BedrockClient(model, region)
     if provider == "anthropic":
@@ -158,31 +221,47 @@ def label_unknown_lines(llm: LLMClient, plan: PlanRules, descriptions: list[str]
 
 # ----------------------------------------------------------------------------------------- task 2: clause relevance
 
+# Clauses whose effect depends on the medical facts.  The others (room rent, non-payables, documents...) apply to every claim
+# and are handled, with their citations, by the rules engine.
+CONDITION_CLAUSES = ("3.1", "3.2", "4.3", "5.2", "CR27.1")
+
 SYSTEM_CLAUSES = (
-    "You help a claims officer find which policy clauses are relevant to a claim. You do not compute payable amounts or decide. "
-    'Answer ONLY JSON: {"relevant": [{"clause": "<id>", "quote": "<verbatim words from that clause>", "why": "<=25 words"}], '
-    '"specific_waiting_condition": null | "cataract"|"inguinal hernia"|"knee replacement"|"hysterectomy"|"kidney stones", '
-    '"is_accident": true|false|null}.'
+    "You help a claims officer see which policy clauses matter for a claim's diagnosis, procedure and history. You do not compute "
+    "payable amounts or decide the claim. Judge EVERY clause given, one by one. A clause applies if its text covers this diagnosis or "
+    "procedure, or if the history triggers a condition or an exception written in it (for example an accident). A clause that names "
+    "other conditions does not apply. You are not given any dates or policy history and another system checks them: never say "
+    "whether a waiting period is over or not. Use only the claim facts given. "
+    'Answer ONLY JSON, one entry per clause: {"clauses": [{"clause": "<id>", "why": "<=20 words: how the diagnosis, procedure or '
+    'history relates to the clause", "applies": true|false}]}.'
 )
 
 
 def interpret_clauses(llm: LLMClient, plan: PlanRules, summary: dict, use: LlmUse) -> dict:
-    """LLM reading of free-text diagnosis/procedure/history against the wording.  Advisory: results are cited + validated,
-    and only *flags for the officer* are taken from it (the rules engine does not take its word for an exclusion)."""
+    """LLM reading of free-text diagnosis/procedure/history against the wording.  Advisory: the clause must exist, its
+    text is quoted from the policy and not by the model, and the result is only shown to the officer.
+
+    The model judges each clause and gives its reason before the verdict: asked for "the relevant clauses", it listed
+    clauses that it said itself did not apply (docs/EVALS.md)."""
     if isinstance(llm, NullLLM):
         return {}
-    text_clauses = "\n".join(f"{c.id}: {c.text}" for c in plan.clauses.values())
+    ask = [plan.clauses[c] for c in CONDITION_CLAUSES if c in plan.clauses] or list(plan.clauses.values())
+    text_clauses = "\n".join(f"{c.id}: {c.text}" for c in ask)
     try:
-        text, usage = llm.complete(SYSTEM_CLAUSES, f"Policy ({plan.title}):\n{text_clauses}\n\nClaim facts: {json.dumps(summary, default=str)}", max_tokens=700)
+        text, usage = llm.complete(SYSTEM_CLAUSES, f"Policy ({plan.title}):\n{text_clauses}\n\nClaim facts: {json.dumps(summary, default=str, ensure_ascii=False)}", max_tokens=800)
         use.add(usage)
-        j = _json_from(text)
-        cites, bad = validate_citations(j.get("relevant", []), plan)
-        if bad:
-            log.warning("dropped %d unverifiable citations", len(bad))
-        return {"relevant": cites, "specific_waiting_condition": j.get("specific_waiting_condition"), "is_accident": j.get("is_accident")}
+        known = {c.id: c.text for c in ask}
+        picked: dict[str, dict] = {}
+        for c in _json_from(text)["clauses"]:
+            cid = str(c.get("clause", "")).strip()
+            if c.get("applies") is True and cid in known:
+                why = str(c.get("why") or "")[:300]
+                if re.search(r"\bwithin\s+(?:the\s+)?\d+", why, re.I):      # a claim about dates it was not given: do not show it
+                    why = ""
+                picked.setdefault(cid, {"clause": cid, "quote": known[cid], "why": why})
+        return {"relevant": list(picked.values())}
     except Exception as e:
         log.warning("interpret_clauses failed: %s", e)
-        return {}
+        return {"error": str(e) if re.fullmatch(r"HTTP \d+|spending cap reached", str(e)) else type(e).__name__}
 
 
 # ----------------------------------------------------------------------------------------- task 3: explanation
@@ -191,7 +270,7 @@ def explain(adj: dict, flags: list[dict], llm: LLMClient | None = None, plan: Pl
     """Officer-facing summary.  Template-only by default (zero hallucination risk); an LLM paraphrase is accepted only if every
     rupee figure and clause id in it appears in the deterministic facts."""
     base = _template_explanation(adj, flags)
-    if llm is None or isinstance(llm, NullLLM) or use is None:
+    if not writes_text(llm) or use is None:
         return base
     try:
         text, usage = llm.complete(

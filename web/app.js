@@ -135,6 +135,10 @@ function renderClaim() {
       <div class="kv">${Object.entries(h.fields || {}).map(([k, f]) => `<div class="k">${esc(HI[k] || k)}</div><div lang="hi">${esc(f.value)}</div><div>${srcLink(f.src)}</div>`).join("")}</div>
       <p lang="hi">${h.lines.map(l => `${esc(l.text)} ${srcLink(l.src)}`).join("<br>")}</p></div>`).join("");
   const cites = (r.citations || []).map(k => `<div class="clause"><b>Clause ${esc(k.clause)}</b>${k.source === "overlay" ? " (change request)" : ""}: ${esc(k.quote)}</div>`).join("");
+  const ai = r.llm || {}, aiC = ai.clauses || {};
+  const labels = Object.entries(ai.line_labels || {}).map(([d, l]) => `<div class="clause"><b>${esc(d)}</b>: looks like ${esc(l.category)} <span class="reason">${(l.citations || []).map(k => `clause ${esc(k.clause)}`).join(", ")}</span></div>`).join("");
+  const aiCard = !ai.clauses ? "" : `<div class="card"><h2>Clauses to check <span class="reason">suggested by AI from the diagnosis, procedure and history; not used in the decision; dates are checked by the rules engine</span></h2>
+      ${(aiC.relevant || []).map(k => `<div class="clause"><b>Clause ${esc(k.clause)}</b>: &ldquo;${esc(k.quote)}&rdquo;${k.why ? `<div class="reason">AI's reason: ${esc(k.why)}</div>` : ""}</div>`).join("") || `<span class="reason">${aiC.error ? "Not available for this claim (" + esc(aiC.error) + ")." : "No suggestion."}</span>`}${labels}</div>`;
   const reviewed = c.review_status !== "pending";
   // M7: claim type (inpatient / day-care) and hospital network status, which the officer can set when it is unknown
   const typeLabel = r.claim_type === "daycare" ? "Day-care" : r.claim_type === "inpatient" ? "Inpatient" : "-";
@@ -170,6 +174,7 @@ function renderClaim() {
      <tr><td><b>Total</b></td><td class="num"><b>${Number(adj.billed || 0).toLocaleString("en-IN")}</b></td><td class="num"><b>${Number(adj.payable || 0).toLocaleString("en-IN")}</b></td><td class="reason">after sub-limits / co-pay below</td></tr></table></div>
    <div class="card"><h2>How the number was reached</h2><table><tr><th>Step</th><th class="num">Before</th><th class="num">After</th><th>Clause</th></tr>${steps || "<tr><td colspan=4>No deductions.</td></tr>"}</table>
      <div id="clauses">${cites}</div></div>
+   ${aiCard}
    <div class="card"><h2>Pipeline</h2><div class="steps">${(c.steps || []).map(s => `<span class="step">${esc(s.step)} <b>${Math.round(s.ms)} ms</b></span>`).join("")}</div>
      <p class="reason">cost INR ${(c.cost_inr || 0).toFixed(3)} &middot; attempts ${c.attempts} &middot; files: ${c.files.map(f => esc(f.name)).join(", ")}</p></div>
    <div class="card"><h2>Ask about this claim</h2><div class="chat" id="chat"></div><div class="row"><input id="q" style="flex:1" placeholder="e.g. why was room rent reduced?"><button class="btn" id="ask">Ask</button></div></div>

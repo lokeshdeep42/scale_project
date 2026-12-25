@@ -54,10 +54,14 @@ class Settings:
     hindi_inr_per_page: float = field(default_factory=lambda: float(os.environ.get("HINDI_INR_PER_PAGE", "0.5")))
 
     # --- LLM (optional) -------------------------------------------------------
-    # provider: "none" | "anthropic" | "bedrock" (ap-south-1 Mumbai for residency)
+    # provider: "none" | "bedrock" (ap-south-1 Mumbai for residency) | "sarvam" (clause suggestions only) | "anthropic"
     llm_provider: str = field(default_factory=lambda: os.environ.get("LLM_PROVIDER", "none"))
     llm_model: str = field(default_factory=lambda: os.environ.get("LLM_MODEL", "claude-sonnet-5-5"))
     llm_region: str = field(default_factory=lambda: os.environ.get("AWS_REGION", "ap-south-1"))
+
+    # Hard cap on paid Sarvam calls (clause reading + Hindi pages), counted at twice the list price; see spend.py
+    sarvam_daily_inr: float = field(default_factory=lambda: float(os.environ.get("SARVAM_DAILY_INR", "5")))
+    sarvam_total_inr: float = field(default_factory=lambda: float(os.environ.get("SARVAM_TOTAL_INR", "50")))
 
     # --- pipeline -------------------------------------------------------------
     workers: int = field(default_factory=lambda: int(os.environ.get("COPILOT_WORKERS", "2")))

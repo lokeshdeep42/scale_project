@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS corrections(
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, claim_id TEXT, officer TEXT, field TEXT, old TEXT, new TEXT, reason TEXT);
 CREATE TABLE IF NOT EXISTS chat(
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, claim_id TEXT, role TEXT, content TEXT, cites TEXT);
+CREATE TABLE IF NOT EXISTS api_spend(day TEXT PRIMARY KEY, calls INTEGER NOT NULL, inr REAL NOT NULL);
 """
 
 
@@ -156,6 +157,30 @@ class Store:
         rows = self.conn().execute("SELECT claim_id, meta FROM fingerprints WHERE kind=? AND key=? AND claim_id<>? AND claim_id<>?",
                                    (kind, key, exclude_claim, "SEED:" + exclude_claim)).fetchall()
         return [{"claim_id": r["claim_id"], **json.loads(r["meta"])} for r in rows]
+
+    # ------------------------------------------------------------------ spend on external APIs (see spend.py)
+    def reserve_spend(self, day: str, inr: float, daily_cap: float, total_cap: float) -> bool:
+        """Atomically book ``inr`` unless that would pass a cap."""
+        c = self.conn()
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            today, total, _ = self.spend(day)
+            ok = today + inr <= daily_cap and total + inr <= total_cap
+            if ok:
+                c.execute("INSERT INTO api_spend(day,calls,inr) VALUES(?,1,?) ON CONFLICT(day) DO UPDATE SET calls=calls+1, inr=inr+excluded.inr", (day, inr))
+            c.execute("COMMIT")
+            return ok
+        except Exception:
+            c.execute("ROLLBACK")
+            raise
+
+    def adjust_spend(self, day: str, delta_inr: float) -> None:
+        self.conn().execute("UPDATE api_spend SET inr=MAX(0, inr+?) WHERE day=?", (delta_inr, day))
+
+    def spend(self, day: str) -> tuple[float, float, int]:
+        """(INR booked on ``day``, INR booked in total, calls in total)."""
+        r = self.conn().execute("SELECT COALESCE(SUM(CASE WHEN day=? THEN inr END),0), COALESCE(SUM(inr),0), COALESCE(SUM(calls),0) FROM api_spend", (day,)).fetchone()
+        return r[0], r[1], r[2]
 
     # ------------------------------------------------------------------ audit (hash chained, append-only)
     def audit(self, claim_id: str | None, actor: str, actor_type: str, action: str, detail: dict | None = None) -> int:

@@ -132,7 +132,7 @@ Principle: **personal health data and policy data never leave India, and never l
 | Over-reliance ("automation bias") | Officer must actively approve; sampled QA of straight-through claims; override reasons reviewed weekly. |
 | Core system slow/unavailable/session churn | Session refresh, bounded retries, outbox + idempotent RequestId, reconciliation; claims degrade to `query` rather than guessing. |
 | Policy changes mid-week (the client will change scope) | Parameters live in the wording/overlay, not in code; change = overlay + gold cases + eval re-run (demonstrated in the CR). |
-| Residency / privacy breach | In-region deployment, LLM off by default and Bedrock-Mumbai-only when on, no images to models (the optional Hindi reader is off by default), access logged. |
+| Residency / privacy breach | In-region deployment, LLM off by default; Bedrock-Mumbai for production, with an optional Sarvam clause reader for the demo (no names, pages or amounts sent); no images to models (the optional Hindi reader is off by default); access logged. |
 | Model drift or prompt injection through documents | The model never sets amounts/decisions; its output is validated; document text is treated as data. |
 | Scope: cross-claim fraud needs history | Fingerprint store seeded with the sample pack and grows with every claim; production moves it to a shared database. |
 

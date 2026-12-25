@@ -80,6 +80,25 @@ sudo DOMAIN=<name>.duckdns.org bash scripts/deploy/oracle_setup.sh   # omit DOMA
 Logs: `journalctl -u starr-copilot -f`. The hook stays unauthenticated by design; the workbench API needs the bearer token
 while `WORKBENCH_TOKEN` is set. The live demo has it cleared so reviewers can open the workbench without one.
 
+## Sarvam features: key, cost and data
+
+Clause suggestions (`LLM_PROVIDER=sarvam`) and the Hindi reader (`HINDI_READER=sarvam`) share one key. On the VM:
+
+```bash
+sudo bash /opt/starr-copilot/scripts/deploy/enable_extras.sh     # asks for the key (hidden), then offers HTTPS
+```
+
+- **Key:** stored only in `/etc/starr-copilot.env` (root and the service user can read it). It is sent only to `api.sarvam.ai`
+  over HTTPS, and is never logged, returned by an endpoint or sent to the browser. To replace it, make a new key at Sarvam, run
+  the script again and delete the old key.
+- **Cost:** `SARVAM_DAILY_INR` (5) and `SARVAM_TOTAL_INR` (50) stop paid calls before they are made. Each call is booked at twice
+  the list price, to cover GST and price rises. `GET /api/metrics` shows the running total under `external_spend`. A clause
+  suggestion costs under INR 0.01 at list price (25 Dec 2026), a Hindi page INR 0.50. Sarvam credits are prepaid; at zero it answers HTTP 402
+  and claims are decided without it.
+- **Data:** clause suggestions send the policy clauses, the diagnosis, procedure and history (patient name removed), and the
+  description of any bill line the rules do not know. Sample data only, unless Starr approves; see [HINDI.md](HINDI.md) for what
+  Sarvam publishes about retention and training.
+
 ## Hugging Face Spaces (free, demo environment)
 
 Files: `deploy/huggingface/Dockerfile` and `deploy/huggingface/README.md` (the Space card). The Space repo contains only those two

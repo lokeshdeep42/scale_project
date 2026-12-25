@@ -78,6 +78,7 @@ is no separate queue broker, no separate OCR service and no separate database se
 | `copilot/fraud.py` | `duplicate_bill`, `impossible_dates`, `total_mismatch`, `name_age_mismatch`, plus quality notes |
 | `copilot/policy.py` | Parse wording PDFs into clauses and parameters; apply `data/policy_overlay.json` |
 | `copilot/rules.py` | Deterministic adjudication; every line and step carries clause ids |
+| `copilot/spend.py` | Hard daily and total cap on paid external calls, kept in SQLite (`api_spend`) |
 | `copilot/llm.py` | Fenced LLM: line labels, clause relevance, explanation text, grounded chat; citation validator |
 | `copilot/integration.py` | Outbox push to the core, reconcile, retry sweep for failed pushes |
 | `copilot/store.py` | SQLite schema and access, hash-chained audit, chain verification |
@@ -245,7 +246,7 @@ co-pay, sum-insured cap.
 | Local RapidOCR | Vision LLM as the primary reader | Templated documents, no page image leaves the box, about INR 0.02 per claim, boxes for source highlighting | About 3.5 s per page and about 99% of the 17 s per claim; weak on handwriting (used only for name checks). Hindi pages can go to an optional advisory reader, off by default ([docs/HINDI.md](docs/HINDI.md)) |
 | Rules as data: parameters parsed from the wording, plus a JSON overlay | Hard-coded limits in Python | A new wording or a change request moves the parameters, not the code; each parameter keeps its clause id and verbatim quote | Narrow regexes over the PDF text can break on a reworded clause. The overlay holds rule *versions* with an `effective_from` date (M7: version 2027.1), so the engine picks the rule set by admission date and a later version never changes an earlier claim ([docs/CHANGE_REQUEST.md](docs/CHANGE_REQUEST.md)) |
 | `Decimal`, per-line half-up rounding to whole rupees | Float, or round once at the end | Exact and reproducible; per-line rounding matches the gold amounts (CLM010, CLM015) | The rounding point was learned from gold and should be confirmed with Starr |
-| LLM fenced out of amounts and decisions | LLM reads the policy and decides | Amounts and boundary dates (day 30, month 24, age 61) must be exact and testable; citations are validated (clause exists, quote is verbatim) | Unknown bill lines go to the officer as `query`; the LLM path is untested without a key |
+| LLM fenced out of amounts and decisions | LLM reads the policy and decides | Amounts and boundary dates (day 30, month 24, age 61) must be exact and testable; citations are validated (clause exists, quote is verbatim) | Unknown bill lines go to the officer as `query`. Clause suggestions were measured with Sarvam on the sample diagnoses ([docs/EVALS.md](docs/EVALS.md)); the Bedrock path has not been run against the real service |
 | Fraud flags are four fixed deterministic checks | A scoring model | Each flag points at a page box; false accusations are costly; softer findings stay as quality notes | Misses fraud patterns outside the four checks |
 | Whole-claim retry with back-off | Per-step checkpointing | Simple; OCR is cached by file hash, so a retry skips the slow step | Later steps redo work on retry |
 | Outbox plus deterministic `RequestId` | Call the core inline and hope | The core creates a new submission unless the id repeats; persisting first makes ambiguous timeouts safe | Failed pushes wait for a manual push; `retry_failed_pushes` exists in `integration.py` but nothing schedules it |
@@ -257,8 +258,9 @@ co-pay, sum-insured cap.
 ## 7. Data residency
 
 No page image or OCR text leaves the deployment by default: OCR is local, the LLM is off (`LLM_PROVIDER=none`), and the core is
-reached over TLS. If the LLM is enabled it must be Bedrock in `ap-south-1`; the public Anthropic provider is refused unless
-`LLM_ALLOW_PUBLIC_API=1`, for non-production use. The optional Hindi reader (`HINDI_READER=sarvam`, off by default) is the one
+reached over TLS. For production the LLM should be Bedrock in `ap-south-1`; the public Anthropic provider is refused unless
+`LLM_ALLOW_PUBLIC_API=1`, for non-production use. `LLM_PROVIDER=sarvam` sends diagnosis, procedure and history text (patient name
+removed) to an external Indian service, so like the Hindi reader it needs Starr's approval before real claims. The optional Hindi reader (`HINDI_READER=sarvam`, off by default) is the one
 feature that sends page images out; each one is audited, and it needs Starr's approval first ([docs/HINDI.md](docs/HINDI.md)). Deploy region, encryption, retention, access and secrets are described in
 section 3 of [docs/M1_DISCOVERY_ARCHITECTURE_ROLLOUT.md](docs/M1_DISCOVERY_ARCHITECTURE_ROLLOUT.md). Items there such as OIDC
 SSO, roles and a deletion job are plans; the code has an optional bearer token only.

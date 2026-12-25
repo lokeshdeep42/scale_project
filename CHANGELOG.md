@@ -1,5 +1,15 @@
 # Changelog
 
+## Clause suggestions with a real LLM, spending cap (2026-12-25)
+
+- `LLM_PROVIDER=sarvam` (off by default): for each claim, Sarvam's chat model says which condition-dependent clauses (waiting
+  periods, cataract sub-limit, exclusions, day-care) matter for the diagnosis, procedure and history. Shown to the officer in
+  "Clauses to check" with the clause text quoted from the policy. Never used for amounts, decisions or fraud flags.
+- It gets no page, name, policy number or amount; chat answers and explanations stay on templates with this provider.
+- `copilot/spend.py`: hard daily and total cap on all paid Sarvam calls, kept in the database. At the cap the call is skipped
+  and the claim is decided as usual. Answers are cached, so re-running a claim costs nothing.
+- `scripts/deploy/enable_extras.sh`: asks for the key (hidden) and sets up HTTPS on the VM.
+
 ## Optional Hindi reader (2026-12-24)
 
 - `copilot/hindi.py`: pages the local OCR cannot read can go to Sarvam Document AI (`HINDI_READER=sarvam`, off by default). The
