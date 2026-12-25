@@ -63,6 +63,7 @@ class PageImage:
     ocr_seconds: float = 0.0
     engine: str = "rapidocr"
     is_photo: bool = False
+    unread: list[list[float]] = field(default_factory=list)      # boxes of lines the OCR found but could not read (e.g. Hindi)
 
     def text(self) -> str:
         return "\n".join(l.text for l in sorted(self.lines, key=lambda l: (round(l.yc / max(l.h, 1)), l.bbox[0])))
@@ -91,6 +92,9 @@ def render_pages(path: str | Path, dpi: int) -> list[Image.Image]:
     return [im]
 
 
+MIN_CONF = 0.5      # a line read with less confidence than this is noise, not text
+
+
 class RapidOcrEngine:
     name = "rapidocr"
     _lock = threading.Lock()   # onnxruntime sessions are safe, the wrapper object is not guaranteed to be
@@ -101,17 +105,26 @@ class RapidOcrEngine:
         os.environ["ORT_DISABLE_TELEMETRY"] = "1"
         from rapidocr_onnxruntime import RapidOCR
         self._ocr = RapidOCR()
+        self._ocr.text_score = 0.0      # the library silently drops lines below 0.5; ``read`` does that itself and reports them
 
     def run(self, im: Image.Image) -> list[OcrLine]:
+        return self.read(im)[0]
+
+    def read(self, im: Image.Image) -> tuple[list[OcrLine], list[list[float]]]:
+        """(readable lines, boxes of the lines that were found but not readable)"""
         with self._lock:
             res, _ = self._ocr(np.array(im))
-        lines = []
+        lines, unread = [], []
         for box, txt, conf in res or []:
             xs = [p[0] for p in box]
             ys = [p[1] for p in box]
             ang = math.degrees(math.atan2(box[1][1] - box[0][1], box[1][0] - box[0][0]))
-            lines.append(OcrLine(txt, [min(xs), min(ys), max(xs), max(ys)], float(conf), ang))
-        return lines
+            box_ = [min(xs), min(ys), max(xs), max(ys)]
+            if float(conf) >= MIN_CONF:
+                lines.append(OcrLine(txt, box_, float(conf), ang))
+            else:
+                unread.append([float(v) for v in box_])
+        return lines, unread
 
 
 _engines: dict[str, object] = {}
@@ -140,7 +153,7 @@ def ocr_file(path: str | Path, *, data_dir: Path, engine: str = "rapidocr", dpi:
         if all(Path(p["image_path"]).exists() for p in meta):
             return [PageImage(page_id=p["page_id"], file=path.name, page_no=p["page_no"], width=p["width"], height=p["height"],
                               image_path=p["image_path"], lines=[OcrLine(l["text"], l["bbox"], l["conf"], l.get("angle", 0.0)) for l in p["lines"]],
-                              ocr_seconds=p["ocr_seconds"], engine=engine, is_photo=is_photo) for p in meta]
+                              ocr_seconds=p["ocr_seconds"], engine=engine, is_photo=is_photo, unread=p.get("unread", [])) for p in meta]
 
     eng = get_engine(engine)
     out: list[PageImage] = []
@@ -150,10 +163,10 @@ def ocr_file(path: str | Path, *, data_dir: Path, engine: str = "rapidocr", dpi:
         if not img_path.exists():
             im.save(img_path, quality=85)
         t = time.perf_counter()
-        lines = eng.run(im)
+        lines, unread = eng.read(im)
         out.append(PageImage(page_id, path.name, i + 1, im.width, im.height, str(img_path), lines,
-                             time.perf_counter() - t, engine, is_photo))
+                             time.perf_counter() - t, engine, is_photo, unread))
     cache.write_text(json.dumps([{"page_id": p.page_id, "page_no": p.page_no, "width": p.width, "height": p.height,
                                   "image_path": p.image_path, "ocr_seconds": p.ocr_seconds,
-                                  "lines": [l.to_dict() for l in p.lines]} for p in out]), encoding="utf-8")
+                                  "lines": [l.to_dict() for l in p.lines], "unread": p.unread} for p in out]), encoding="utf-8")
     return out

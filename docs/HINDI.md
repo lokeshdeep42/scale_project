@@ -5,15 +5,22 @@ Document AI, an external service. **It is off by default.**
 
 **Status:** run against the real service on 25 Dec 2026 with three made-up, computer-printed Hindi pages, one of them tilted,
 blurred and grainy like a phone photo, and one computer-generated image of a Hindi note on ruled paper. Every line came back
-exactly right, in about 3 s per page where timed. **Accuracy on real handwritten Hindi has not been measured.** The sample claims pack holds no Hindi pages. The automated tests use a local stand-in, not the
-real service.
+exactly right, in about 3 s per page where timed.
+
+**Real handwriting: one page so far.** A photo of a handwritten Hindi diary page, scored against a transcription made by the
+AI coding assistant before it saw the service's answer (not checked by a Hindi reader): **121 of 129 words exactly right (94%)**, 123 (95%) when spelling variants of the same word are
+accepted, in 2.8 s. Most of the mistakes were in names and rare words (कांकिलदेव read as कांकिदेव), and one crossed-out word was read
+as text. So names on a handwritten page need an officer's eye. One neat page that is not a medical document says little about a
+doctor's prescription, which has not been measured. The sample claims pack holds no Hindi pages. The automated tests use a local
+stand-in, not the real service.
 
 ## What happens to a page
 
 1. Every page goes through the local OCR first.
-2. A page counts as unread when two or more lines come back under 80% confidence, or when it has ink but no text. Among the
-   sample-pack pages, English handwriting and phone photos included, no page has more than one such line; the synthetic Hindi
-   pages tried all had two or more.
+2. A page counts as unread when two or more lines come back under 80% confidence, or when it has ink but no text. Lines the OCR
+   found but could not read at all count too: the handwritten page above had 13 of them and only one weak line. Among the
+   sample-pack pages, English handwriting and phone photos included, no page has more than one such line; the Hindi pages tried
+   had two or more.
 3. **Reader off:** the officer sees a note that the page could not be read. Nothing is sent anywhere.
 4. **Reader on:** only that page's image is sent, as `page.jpg`, without the claim id or the file name. The audit log records
    it first (`page_sent_to_hindi_reader`). The page image itself can of course hold personal and health data.

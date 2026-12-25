@@ -47,11 +47,12 @@ class ReaderError(Exception):
 def needs_reading(page: PageImage) -> bool:
     """Did the local (Latin-script) OCR fail on this page?
 
-    Measured on the claims pack: English pages, handwriting and phone photos included, have at most one line under 80%
-    confidence; Hindi pages have two or more.  A page with ink on it but no line at all counts as unread too.
+    Counts the lines under 80% confidence plus the lines that were found but not readable at all.  Measured on the claims
+    pack: English pages, handwriting and phone photos included, have at most one; the Hindi pages tried have two or more.  A
+    page with ink on it but no line at all counts as unread too.
     """
-    if page.lines:
-        return sum(l.conf < LOW_CONF for l in page.lines) >= 2
+    if page.lines or page.unread:
+        return sum(l.conf < LOW_CONF for l in page.lines) + len(page.unread) >= 2
     try:
         with Image.open(page.image_path) as im:
             hist = im.convert("L").histogram()
@@ -161,7 +162,7 @@ def _row_boxes(box: list[float], n: int, page: PageImage) -> list[list[float]]:
     and for a page-sized one every row points at the whole block rather than at a guessed strip.
     """
     x0, y0, x1, y1 = box[0] * page.width, box[1] * page.height, box[2] * page.width, box[3] * page.height
-    seen = sorted((l.bbox for l in page.lines if x0 <= (l.bbox[0] + l.bbox[2]) / 2 <= x1 and y0 <= (l.bbox[1] + l.bbox[3]) / 2 <= y1),
+    seen = sorted((b for b in [l.bbox for l in page.lines] + page.unread if x0 <= (b[0] + b[2]) / 2 <= x1 and y0 <= (b[1] + b[3]) / 2 <= y1),
                   key=lambda v: v[1] + v[3])
     if len(seen) == n and all(a[3] <= (b[1] + b[3]) / 2 for a, b in zip(seen, seen[1:])):
         return seen

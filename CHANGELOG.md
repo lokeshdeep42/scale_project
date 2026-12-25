@@ -21,6 +21,9 @@
 - 25 Dec: first runs against the real service (4 made-up pages, none real handwriting, all lines exact). It returned each page as one block, which
   put the highlights in the wrong place; they now use the local OCR's line positions. English labels (`Name:`) on Hindi pages are
   picked up too, as are dates with Hindi month names and an age written next to the name.
+- Fix, 25 Dec: a real handwritten Hindi page was not picked for the reader, because the OCR library silently drops lines it is
+  less than 50% sure of. Those lines are now recorded (`PageImage.unread`) and count when picking pages. Text used for
+  extraction is unchanged. First result on real handwriting (one page): 94% of words exactly right, see docs/HINDI.md.
 
 ## Packaging: Docker Compose install, OCR telemetry off (2026-12-24)
 

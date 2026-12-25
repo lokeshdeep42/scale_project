@@ -37,12 +37,38 @@ def test_only_pages_the_local_ocr_failed_on_are_picked(tmp_path):
     from PIL import Image, ImageDraw
     assert not needs_reading(_page([0.99, 0.95, 0.7]))          # worst English page in the pack: one weak line
     assert needs_reading(_page([0.99, 0.7, 0.6]))
+    diary = _page([0.98, 0.95, 0.5, 1.0])                       # real handwriting on a printed diary page: the print reads well...
+    assert not needs_reading(diary)
+    diary.unread = [[130, 100 + 28 * i, 700, 125 + 28 * i] for i in range(13)]      # ...and 13 lines were found but not read
+    assert needs_reading(diary)
     blank, inked = tmp_path / "b.png", tmp_path / "i.png"
     im = Image.new("RGB", (200, 200), "white")
     im.save(blank)
     ImageDraw.Draw(im).rectangle([20, 20, 60, 60], fill="black")
     im.save(inked)
     assert not needs_reading(_page([], img=str(blank))) and needs_reading(_page([], img=str(inked)))
+
+
+def test_unreadable_lines_are_recorded_and_cached(tmp_path, monkeypatch):
+    """The OCR library drops lines it is less than 50% sure of; the page must still remember that they were there."""
+    from PIL import Image
+    from copilot import ocr
+    box = lambda y: [[10, y], [90, y], [90, y + 10], [10, y + 10]]
+    eng = ocr.RapidOcrEngine.__new__(ocr.RapidOcrEngine)
+    eng._ocr = lambda im: ([[box(10), "Monday", 0.98], [box(30), "3Taa", 0.41], [box(50), "", 0.0]], None)
+    monkeypatch.setitem(ocr._engines, "rapidocr", eng)
+    (tmp_path / "ocr_cache").mkdir()
+    Image.new("RGB", (100, 80), "white").save(tmp_path / "p.png")
+    first, = ocr.ocr_file(tmp_path / "p.png", data_dir=tmp_path)
+    assert [l.text for l in first.lines] == ["Monday"] and first.unread == [[10, 30, 90, 40], [10, 50, 90, 60]]
+    monkeypatch.setitem(ocr._engines, "rapidocr", None)                    # the second read must come from the cache
+    again, = ocr.ocr_file(tmp_path / "p.png", data_dir=tmp_path)
+    assert again.unread == first.unread and needs_reading(again)
+    cache, = (tmp_path / "ocr_cache").glob("*.json")                       # a cache file from an earlier release still loads
+    old = json.loads(cache.read_text(encoding="utf-8"))
+    del old[0]["unread"]
+    cache.write_text(json.dumps(old), encoding="utf-8")
+    assert ocr.ocr_file(tmp_path / "p.png", data_dir=tmp_path)[0].unread == []
 
 
 def test_lines_get_boxes_and_labels():
@@ -65,6 +91,9 @@ def test_a_page_returned_as_one_block_uses_the_local_line_positions():
     assert [l["src"]["bbox"] for l in lines] == boxes
     f = label_fields(lines)
     assert f["patient_name"]["value"] == "वेंकट अय्यर" and f["patient_name"]["src"]["bbox"] == boxes[1]      # English label
+    page.lines, page.unread = page.lines[:1], boxes[:2]                                    # lines it could not read have a place too
+    assert [l["src"]["bbox"] for l in to_lines(block, page)] == boxes
+    page.lines, page.unread = [OcrLine("?", b, 0.7) for b in reversed(boxes)], []
     whole = [[0.0, 0.0, 1000.0, 2000.0]] * 3
     page.lines.pop()                                                                       # counts differ: no guessed strips
     assert [l["src"]["bbox"] for l in to_lines(block, page)] == whole
